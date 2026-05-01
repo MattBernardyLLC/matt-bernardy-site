@@ -13,10 +13,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="canonical" href="https://www.mattbernardy.com/blog/chatgpt-verbosity-fix" />
     <link rel="icon" type="image/png" href="/favicon.png">
-    <title>Why Is ChatGPT So Verbose? One Prompt Fix That Works - Matt Bernardy</title>
-    <meta name="description" content="ChatGPT giving you walls of text? One system prompt change fixes it. Here are the exact rules from Langfuse's AI handbook and why they work.">
-    <meta property="og:title" content="Why Is ChatGPT So Verbose? One Prompt Fix That Works">
-    <meta property="og:description" content="ChatGPT giving you walls of text? One system prompt change fixes it. Here are the exact rules from Langfuse's AI handbook and why they work.">
+    <title>Why AI Chatbots Like ChatGPT Give Verbose Answers — 7 Rules That Fix It - Matt Bernardy</title>
+    <meta name="description" content="AI chatbots like ChatGPT and GPT-4o over-explain by default. Here are 7 rules from Langfuse's AI handbook that cut output in half — copy them into your prompt.">
+    <meta property="og:title" content="Why AI Chatbots Like ChatGPT Give Verbose Answers — 7 Rules That Fix It">
+    <meta property="og:description" content="AI chatbots like ChatGPT and GPT-4o over-explain by default. Here are 7 rules from Langfuse's AI handbook that cut output in half — copy them into your prompt.">
     <meta property="og:image" content="https://www.mattbernardy.com/Website%20Headshot.jpg">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://www.mattbernardy.com/blog/chatgpt-verbosity-fix">
@@ -565,6 +565,11 @@
         </header>
 
         <div class="article-content">
+            <div class="callout">
+                <div class="callout-title">Short answer</div>
+                <p>AI chatbots like ChatGPT, GPT-4o, and Claude default to verbose responses because their training rewards length as a proxy for thoroughness. The fix: paste explicit anti-verbosity rules into your system prompt or custom instructions. The seven rules from Langfuse's internal AI handbook — covered below — cut my output roughly in half.</p>
+            </div>
+
             <p>I kept asking ChatGPT questions and getting walls of text back.</p>
 
             <p>Three paragraphs when five words would do. Five bullet points that could've been one sentence. Every response felt like it was padding a word count for a college essay I didn't assign.</p>
