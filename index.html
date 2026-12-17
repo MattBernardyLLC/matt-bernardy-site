@@ -1326,10 +1326,7 @@
             <div class="contact-card">
                 <h2>Let's Connect</h2>
                 <p>Whether you need fractional CMO support, want to build a marketing team, or need strategic guidance, I'd love to hear about your challenges.</p>
-                <form class="lead-form" id="lead-form" action="https://api.web3forms.com/submit" method="POST" novalidate>
-                    <input type="hidden" name="access_key" value="WEB3FORMS_ACCESS_KEY">
-                    <input type="hidden" name="subject" value="New lead from mattbernardy.com">
-                    <input type="hidden" name="from_name" value="mattbernardy.com lead form">
+                <form class="lead-form" id="lead-form" action="https://script.google.com/macros/s/AKfycbyoqi7eV_yTuODni_ovP4_5mh0Wd1tVbU8LC8mOUWJK9CVFJGNL0cUyqZxvOWas7mY/exec" method="POST" novalidate>
                     <input type="hidden" name="source" id="lead-source">
                     <input type="hidden" name="medium" id="lead-medium">
                     <input type="hidden" name="campaign" id="lead-campaign">
@@ -1476,7 +1473,9 @@
 
                 fetch(form.action, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    // text/plain keeps this a simple request, so the browser sends no preflight
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    redirect: 'follow',
                     body: JSON.stringify(data)
                 })
                 .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.success, body: j }; }); })
