@@ -1,0 +1,130 @@
+/* Home page only. Shared tokens live in site.css. */
+
+/* 3D hero: the canvas stays pinned while the visitor scrolls through the stage */
+
+.stage { position: relative; height: 230vh; background: #eef1f3; }
+.stage-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.stage-copy {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 68px;
+    pointer-events: none;
+}
+.stage-copy .container { width: 100%; }
+.stage-copy h1 {
+    font-size: clamp(44px, 6.4vw, 92px);
+    line-height: .98;
+    letter-spacing: -0.045em;
+    font-weight: 800;
+    max-width: 9.5ch;
+}
+.stage-copy .lede { margin-top: 26px; max-width: 25em; font-size: 20px; line-height: 1.5; color: var(--muted); }
+.stage-copy .actions { margin-top: 32px; display: flex; gap: 12px; flex-wrap: wrap; pointer-events: auto; }
+
+.beats { position: absolute; z-index: 2; right: 0; bottom: 40px; left: 0; pointer-events: none; }
+.beats .container { display: flex; justify-content: flex-end; }
+.beat {
+    font-family: var(--hand);
+    font-weight: 600;
+    font-size: 30px;
+    line-height: 1.1;
+    color: var(--ink);
+    max-width: 22em;
+    text-align: right;
+    transition: opacity .5s;
+}
+.beat-2 { position: absolute; opacity: 0; }
+.stage[data-beat="2"] .beat-1 { opacity: 0; }
+.stage[data-beat="2"] .beat-2 { opacity: 1; }
+
+.scroll-hint { position: absolute; z-index: 2; left: 50%; bottom: 18px; width: 1px; height: 36px; background: var(--ink); opacity: .35; transform-origin: top; }
+@media (prefers-reduced-motion: no-preference) {
+    .scroll-hint { animation: hint 1.8s ease-in-out infinite; }
+    @keyframes hint { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(0); transform-origin: bottom; } }
+}
+.stage[data-beat="2"] .scroll-hint { opacity: 0; }
+
+/* Plain fallback when 3D can't run */
+.no-webgl .stage { height: auto; }
+.no-webgl .stage-pin { position: relative; height: auto; padding: 120px 0 96px; }
+.no-webgl .stage canvas, .no-webgl .beats, .no-webgl .scroll-hint { display: none; }
+
+/* The system section */
+
+.system { padding: 120px 0 104px; }
+.system-head { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 64px; align-items: end; }
+.system-head h2 { font-size: clamp(36px, 4.4vw, 58px); line-height: 1.02; letter-spacing: -0.04em; font-weight: 800; }
+.system-head p { color: var(--muted); font-size: 18px; }
+
+.sys-frame { margin-top: 56px; padding: 40px; background: var(--panel); border-radius: 12px; }
+.sys { display: block; width: 100%; height: auto; overflow: visible; }
+.sys-tall { display: none; max-width: 360px; margin: 0 auto; }
+.sys .wire { fill: none; stroke: #b9c2c8; stroke-width: 1.5; }
+.sys .wire.dashed { stroke-dasharray: 4 5; }
+.sys .pulse { fill: var(--ink); }
+.sys .sn rect { fill: #fff; stroke: #cbd2d7; stroke-width: 1; }
+.sys .sn.lead rect, .sys .sn.rev rect { fill: var(--ink); stroke: var(--ink); }
+.sys .sn.lead text, .sys .sn.rev text { fill: #fff; }
+.sys .sn.lead .t2, .sys .sn.rev .t2 { fill: #c7d0d6; }
+.sys .sn.me rect { fill: var(--sticky); stroke: #e3c93c; }
+.sys .sn.out rect { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
+.sys .sn.src rect { fill: transparent; stroke: #b9c2c8; stroke-dasharray: 3 4; }
+.sys .sn.ops rect { fill: transparent; stroke: #b9c2c8; stroke-dasharray: 3 4; }
+.sys text { font-family: var(--sans); text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.sys .t1 { font-size: 15px; font-weight: 650; }
+.sys .t2 { font-size: 12.5px; fill: var(--muted); }
+.no-motion .sys .pulse { display: none; }
+
+.stats { margin-top: 40px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--ink); }
+.stat { padding: 22px 24px 0 0; }
+.stat + .stat { padding-left: 24px; border-left: 1px solid var(--rule); }
+.stat b { display: block; font-size: 44px; line-height: 1; letter-spacing: -0.04em; font-weight: 800; }
+.stat span { display: block; margin-top: 8px; font-size: 15px; color: var(--muted); }
+.stats-note { margin-top: 18px; font-size: 14px; color: var(--muted); }
+
+/* How I'd build yours */
+
+.steps { margin-top: 56px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.step { border-top: 2px solid var(--ink); padding-top: 18px; }
+.step .when { font-size: 14px; font-weight: 650; color: var(--muted); }
+.step h3 { margin-top: 10px; font-size: 26px; letter-spacing: -0.025em; }
+.step p { margin-top: 10px; color: var(--muted); font-size: 16px; }
+
+.made-by { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 24px; align-items: center; max-width: 640px; margin-top: 56px; }
+.made-by img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; }
+.made-by p { font-size: 16px; color: var(--muted); }
+.made-by strong { color: var(--ink); }
+
+@media (max-width: 960px) {
+    .stage { height: 200vh; }
+    .stage-copy { justify-content: flex-start; padding-top: 112px; }
+    .stage-copy h1 { font-size: clamp(42px, 10vw, 72px); }
+    .stage-copy .lede { font-size: 18px; }
+    .beats { bottom: 24px; }
+    .beat { font-size: 26px; }
+    .system-head { grid-template-columns: 1fr; gap: 20px; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stat:nth-child(3) { padding-left: 0; border-left: 0; }
+    .stat { padding-bottom: 22px; }
+    .steps { grid-template-columns: 1fr; gap: 28px; }
+}
+
+@media (max-width: 640px) {
+    .stage-copy { padding-top: 96px; }
+    .stage-copy h1 { font-size: 44px; }
+    .stage-copy .lede { font-size: 17px; }
+    .beat { font-size: 24px; text-align: left; }
+    .beats .container { justify-content: flex-start; }
+    .sys-wide { display: none; }
+    .sys-tall { display: block; }
+    .sys-frame { padding: 24px 12px; }
+    .system { padding: 80px 0 72px; }
+    .stat b { font-size: 36px; }
+    .stat + .stat { padding-left: 16px; }
+}
