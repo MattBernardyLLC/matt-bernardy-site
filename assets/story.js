@@ -542,6 +542,22 @@ function start() {
         const f = raw - k;
         return k >= 3 ? 3 : k + ease(clamp((f - 0.25) / 0.55));
     }
+    // Autoplay: each stage holds, then moves to the next. After the last, fade out and start over.
+    const HOLD = [3.4, 3.4, 3.8, 4.8], MOVE = [2.6, 2.6, 2.8], FADE = 0.7;
+    const starts = [0];
+    for (let k = 0; k < 3; k++) starts.push(starts[k] + HOLD[k] + MOVE[k]);
+    const CYCLE = starts[3] + HOLD[3] + FADE * 2;
+    let playT = 0, lastMs = null;
+    function autoStage(T) {
+        const c = T % CYCLE;
+        for (let k = 0; k < 3; k++) {
+            const m0 = starts[k] + HOLD[k];
+            if (c < m0) return { p: k, fade: k === 0 ? clamp(c / FADE) : 1 };
+            if (c < starts[k + 1]) return { p: k + clamp((c - m0) / MOVE[k]), fade: 1 };
+        }
+        const end = starts[3] + HOLD[3];
+        return { p: 3, fade: c < end ? 1 : clamp(1 - (c - end) / FADE) };
+    }
     let target = 0, stageNow = 0;
     if (typeof window.__storyStage === 'number') stageNow = target = window.__storyStage;
 
@@ -554,9 +570,18 @@ function start() {
 
     function frame(ms) {
         const t = ms / 1000;
-        target = typeof window.__storyStage === 'number' ? window.__storyStage : scrollStage();
-        stageNow += (target - stageNow) * 0.085;
-        if (Math.abs(target - stageNow) < 0.0005) stageNow = target;
+        if (typeof window.__storyStage === 'number') {
+            target = window.__storyStage;
+            stageNow += (target - stageNow) * 0.085;
+            if (Math.abs(target - stageNow) < 0.0005) stageNow = target;
+        } else {
+            const dt = lastMs == null ? 0 : Math.min(0.1, (ms - lastMs) / 1000);
+            playT += dt;
+            const a = autoStage(playT);
+            stageNow = a.p;
+            wrap.style.opacity = a.fade;
+        }
+        lastMs = ms;
         const p = stageNow;
         const a = Math.min(2, Math.floor(p));
         const e = p - a;
@@ -708,15 +733,13 @@ function start() {
     // Progress marks jump to a stage
     marks.forEach((m, k) => m.querySelector('a')?.addEventListener('click', (ev) => {
         ev.preventDefault();
-        const run = story.offsetHeight - window.innerHeight;
-        const top = story.getBoundingClientRect().top + window.scrollY;
-        window.scrollTo({ top: top + run * ((k + 0.5) / 3.6), behavior: 'smooth' });
+        playT = Math.floor(playT / CYCLE) * CYCLE + starts[k] + (k === 0 ? FADE : 0);
     }));
 
     let visible = true;
     new IntersectionObserver((en) => { visible = en[0].isIntersecting; }).observe(story);
     function loop(now) {
-        if (visible && !document.hidden) frame(now);
+        if (visible && !document.hidden) frame(now); else lastMs = null;
         requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
