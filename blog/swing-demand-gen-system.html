@@ -37,12 +37,12 @@
         <div class="container">
             <a href="/" class="logo">MB</a>
             <ul>
+                <li><a href="/#story">How it works</a></li>
+                <li><a href="/#results">Results</a></li>
                 <li><a href="/#positioning">Who I am</a></li>
-                <li><a href="/#ai">AI</a></li>
                 <li><a href="/#track-record">Track record</a></li>
-                <li><a href="/#services">Services</a></li>
-                <li><a href="/blog/">Resources</a></li>
-                <li><a href="/#contact" class="nav-cta">Contact me</a></li>
+                <li><a href="/blog/">Blog</a></li>
+                <li><a href="/#contact" class="nav-cta">Say hello</a></li>
             </ul>
             <button class="hamburger" aria-label="Menu">
                 <span></span>
@@ -55,12 +55,12 @@
     <div class="mobile-menu">
         <ul>
             <li><a href="/">Home</a></li>
+            <li><a href="/#story">How it works</a></li>
+            <li><a href="/#results">Results</a></li>
             <li><a href="/#positioning">Who I am</a></li>
-            <li><a href="/#ai">AI</a></li>
             <li><a href="/#track-record">Track record</a></li>
-            <li><a href="/#services">Services</a></li>
-            <li><a href="/blog/">Resources</a></li>
-            <li><a href="/#contact" class="nav-cta">Contact me</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/#contact" class="nav-cta">Say hello</a></li>
         </ul>
     </div>
 
@@ -123,6 +123,32 @@
             <p>By aligning marketing strategy to the needs of the customer, we changed the trajectory of the company.</p>
         </div>
 
+        <section class="newsletter-box" aria-label="Newsletter">
+
+            <h2>Follow the build</h2>
+
+            <p>What I'm building with AI agents, what worked, and the numbers. No schedule yet. I'll write when there's something worth your time.</p>
+
+            <form class="news-form" data-newsletter novalidate>
+
+                <label for="news-post">Email</label>
+
+                <div class="news-row">
+
+                    <input type="email" id="news-post" name="email" placeholder="you@company.com" autocomplete="email" required>
+
+                    <button type="submit">Subscribe</button>
+
+                </div>
+
+                <input type="checkbox" name="botcheck" class="lead-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+                <p class="news-status" role="status" aria-live="polite"></p>
+
+            </form>
+
+        </section>
+
         <div class="author-box">
             <img src="/Website Headshot.jpg" alt="Matt Bernardy" class="author-image">
             <div class="author-info">
@@ -158,5 +184,6 @@
         });
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
+    <script src="/assets/newsletter.js" defer></script>
 </body>
 </html>

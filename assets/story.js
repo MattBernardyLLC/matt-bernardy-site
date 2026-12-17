@@ -1,21 +1,29 @@
 // The story at the top of the home page, driven by scroll.
-// Stage 0: ideas are out there. 1: they get organized. 2: agents transform them. 3: the result is impact.
+// Stage 0: the goals. 1: the processes. 2: agents run the funnel. 3: the goals grow.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const YELLOW = new THREE.Color(0xffe45c);
 const INK = new THREE.Color(0x1e2a32);
-const LANES = ['Events', 'Conversations', 'Lessons', 'Builds'];
+const LANES = ['Create', 'Distribute', 'Connect', 'Convert'];
 const TIERS = [
-    { name: 'Reach', y: 1.18, agents: ['Content', 'Network'], spread: 0.8, size: 0.5 },
-    { name: 'Nurture', y: 0.15, agents: ['Chief of Staff', 'Reviewer'], spread: 1.0, size: 0.44 },
-    { name: 'Convert', y: -0.85, agents: ['Revenue', 'Engineer'], spread: 1.25, size: 0.38 },
+    { name: 'Reach', y: 1.18, agents: [1, 2], spread: 0.8, size: 0.72 },
+    { name: 'Nurture', y: 0.15, agents: [1, 2], spread: 1.0, size: 0.64 },
+    { name: 'Convert', y: -0.85, agents: [1, 2], spread: 1.3, size: 0.56 },
 ];
 // Width of the funnel at height y
 const funnelR = (y) => 0.3 + 2.25 * Math.pow(Math.min(1, Math.max(0, (y + 1.6) / 3.2)), 1.35);
 const N = 20;
-const BARS = [2, 3, 4, 5, 6];
+// The three goals. fill = bricks of progress, out of CAP for a full target.
+const GOALS = [
+    { name: 'Impressions', fill: 7 },
+    { name: 'Visitors', fill: 7 },
+    { name: 'Conversions', fill: 6 },
+];
+const CAP = 9;
+const COL_X = (c) => (c - 1) * 1.4;
+const BRICK_H = 0.36, BASE_Y = -1.55;
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -121,6 +129,25 @@ function start() {
     scene.add(board);
     const boardMats = [boardBody.material, lineMat, head.material];
 
+    // Stage 0 and 3: the goals, as glass columns with a target line on top
+    const goalGroup = new THREE.Group();
+    scene.add(goalGroup);
+    const goalMats = [];
+    const colH = CAP * BRICK_H + 0.12;
+    GOALS.forEach((g, c) => {
+        const glassM = new THREE.MeshPhysicalMaterial({ color: 0xdde4e8, roughness: 0.2, clearcoat: 1, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.BackSide });
+        const glass = new THREE.Mesh(new RoundedBoxGeometry(1.02, colH, 1.02, 4, 0.05), glassM);
+        glass.position.set(COL_X(c), BASE_Y - BRICK_H / 2 + colH / 2 - 0.04, 0);
+        const capM = new THREE.MeshStandardMaterial({ color: 0x1e2a32, roughness: 0.5, transparent: true });
+        const cap = new THREE.Mesh(new RoundedBoxGeometry(1.16, 0.05, 1.16, 2, 0.02), capM);
+        cap.position.set(COL_X(c), BASE_Y - BRICK_H / 2 + colH + 0.02, 0);
+        const footM = new THREE.MeshStandardMaterial({ color: 0x1e2a32, roughness: 0.6, transparent: true });
+        const foot = new THREE.Mesh(new RoundedBoxGeometry(1.16, 0.04, 1.16, 2, 0.015), footM);
+        foot.position.set(COL_X(c), BASE_Y - BRICK_H / 2 - 0.04, 0);
+        goalGroup.add(glass, cap, foot);
+        goalMats.push({ m: glassM, op: 0.55 }, { m: capM, op: 1 }, { m: footM, op: 0.35 });
+    });
+
     // Stage 2: the funnel, three tiers, two agents on each
     const funnel = new THREE.Group();
     scene.add(funnel);
@@ -144,26 +171,57 @@ function start() {
     ring(funnelR(1.62), 1.62, 0.022, 0x1e2a32, 1);
     TIERS.forEach((tier) => ring(funnelR(tier.y), tier.y, 0.01, 0x1e2a32, 0.55));
 
+    // Robots: two on each tier. Shared geometry, scaled per tier.
+    const G = {
+        torso: new RoundedBoxGeometry(0.62, 0.5, 0.44, 5, 0.12),
+        head: new RoundedBoxGeometry(0.7, 0.5, 0.52, 5, 0.17),
+        visor: new RoundedBoxGeometry(0.56, 0.25, 0.05, 4, 0.08),
+        eye: new THREE.SphereGeometry(0.048, 20, 12),
+        stalk: new THREE.CylinderGeometry(0.016, 0.016, 0.16, 10),
+        tip: new THREE.SphereGeometry(0.05, 20, 12),
+        arm: new THREE.CapsuleGeometry(0.065, 0.2, 6, 12),
+    };
     const modules = [];
-    const AGENTS = [];
     TIERS.forEach((tier, ti) => {
-        const geo = new RoundedBoxGeometry(tier.size, tier.size, tier.size, 5, tier.size * 0.2);
-        const strip = new RoundedBoxGeometry(tier.size * 0.56, tier.size * 0.075, 0.02, 2, 0.008);
-        tier.agents.forEach((name, side) => {
+        tier.agents.forEach((_, side) => {
             const a = Math.PI / 2 + (side === 0 ? 1 : -1) * tier.spread;
-            const r = funnelR(tier.y) + tier.size * 0.78;
+            const r = funnelR(tier.y) + tier.size * 0.6;
             const g = new THREE.Group();
-            g.position.set(Math.cos(a) * r, tier.y, Math.sin(a) * r);
-            g.rotation.y = -a + Math.PI / 2;
-            const body = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: 0x1e2a32, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.25, transparent: true }));
-            const stripMat = new THREE.MeshStandardMaterial({ color: 0xffe45c, emissive: 0xffe45c, emissiveIntensity: 0.1, transparent: true });
-            const s = new THREE.Mesh(strip, stripMat);
-            s.position.set(0, -tier.size * 0.26, tier.size / 2 + 0.006);
-            g.add(body, s);
-            g.userData = { tier: ti, body, stripMat, glow: 0, home: g.position.clone(), minD: funnelR(tier.y) * 0.3 + tier.size * 0.78 };
+            g.position.set(Math.cos(a) * r, tier.y - tier.size * 0.3, Math.sin(a) * r);
+            g.rotation.y = (-a + Math.PI / 2) * 0.55;
+            g.scale.setScalar(tier.size);
+            const shellM = new THREE.MeshPhysicalMaterial({ color: 0x1e2a32, roughness: 0.36, clearcoat: 0.9, clearcoatRoughness: 0.2, transparent: true });
+            const visorM = new THREE.MeshPhysicalMaterial({ color: 0x0b1115, roughness: 0.1, clearcoat: 1, transparent: true });
+            const glowM = new THREE.MeshStandardMaterial({ color: 0xffe45c, emissive: 0xffe45c, emissiveIntensity: 0.25, transparent: true });
+            const torso = new THREE.Mesh(G.torso, shellM);
+            const headG = new THREE.Group();
+            headG.position.y = 0.53;
+            const head = new THREE.Mesh(G.head, shellM);
+            const visor = new THREE.Mesh(G.visor, visorM);
+            visor.position.set(0, 0.01, 0.255);
+            const eyeL = new THREE.Mesh(G.eye, glowM);
+            const eyeR = new THREE.Mesh(G.eye, glowM);
+            eyeL.position.set(-0.12, 0.01, 0.285);
+            eyeR.position.set(0.12, 0.01, 0.285);
+            const stalk = new THREE.Mesh(G.stalk, shellM);
+            stalk.position.y = 0.32;
+            const tip = new THREE.Mesh(G.tip, glowM);
+            tip.position.y = 0.42;
+            headG.add(head, visor, eyeL, eyeR, stalk, tip);
+            const armL = new THREE.Mesh(G.arm, shellM);
+            const armR = new THREE.Mesh(G.arm, shellM);
+            armL.position.set(-0.4, -0.02, 0);
+            armR.position.set(0.4, -0.02, 0);
+            armL.rotation.z = -0.18;
+            armR.rotation.z = 0.18;
+            g.add(torso, headG, armL, armR);
+            g.userData = {
+                tier: ti, mats: [shellM, visorM, glowM], glowM, headG, armL, armR, glow: 0,
+                home: g.position.clone(), size: tier.size,
+                minD: funnelR(tier.y) * 0.3 + tier.size * 0.6,
+            };
             funnel.add(g);
             modules.push(g);
-            AGENTS.push(name);
         });
     });
 
@@ -182,23 +240,22 @@ function start() {
 
     // Bars: which brick each note becomes
     const slots = [];
-    BARS.forEach((h, b) => { for (let k = 0; k < h; k++) slots.push({ b, k, h }); });
+    GOALS.forEach((g, c) => { for (let k = 0; k < g.fill; k++) slots.push({ c, k }); });
 
     const data = [];
     for (let i = 0; i < N; i++) {
         const col = i % 4, row = Math.floor(i / 4);
         const s = slots[i];
         data.push({
-            // 0: out there
-            p0: v3(lerp(-3.9, 3.9, r()), lerp(-2.3, 2.7, r()), lerp(-2.6, 1.4, r())),
+            // 0: waiting off stage, they fly in when the processes are built
+            p0: v3((r() < 0.5 ? -1 : 1) * lerp(5.5, 8, r()), lerp(-2, 2.6, r()), lerp(-3, 1, r())),
             q0: q(lerp(-0.7, 0.7, r()), lerp(-0.9, 0.9, r()), lerp(-0.6, 0.6, r())),
             // 1: organized
             p1: v3((col - 1.5) * 1.075, 1.5 - row * 0.86, 0.06),
             q1: q(0, 0, lerp(-0.05, 0.05, r())),
             // 3: impact
-            p3: v3((s.b - 2) * 0.9, -1.25 + s.k * 0.4, 0),
+            p3: v3(COL_X(s.c), BASE_Y + s.k * BRICK_H, 0),
             q3: q(0, 0, 0),
-            top: s.k === s.h - 1 && s.b === BARS.length - 1,
             u: i / N,
             phase: r() * Math.PI * 2,
         });
@@ -206,14 +263,14 @@ function start() {
     const S_NOTE = v3(0.7, 0.7, 0.025);
     const S_CARD = v3(0.34, 0.21, 0.05);
     const S_FEED = v3(0.34, 0.34, 0.02);
-    const S_BRICK = v3(0.74, 0.35, 0.74);
+    const S_BRICK = v3(0.86, BRICK_H - 0.035, 0.86);
 
     // Camera framing per stage: center, half width, half height, height of the eye above center
     const cams = [
-        { c: v3(0, 0.2, 0), hw: 4.3, hh: 2.9, lift: 0.3 },
+        { c: v3(0, 0.05, 0), hw: 2.45, hh: 2.05, lift: 1.0 },
         { c: v3(0, 0.3, 0), hw: 2.3, hh: 2.85, lift: 0.2 },
         { c: v3(0, -0.05, 0), hw: 3.4, hwNarrow: 2.8, hh: 2.45, lift: 2.4 },
-        { c: v3(0, -0.1, 0), hw: 2.7, hh: 1.75, lift: 1.1 },
+        { c: v3(0, 0.05, 0), hw: 2.45, hh: 2.05, lift: 1.0 },
     ];
     function camDist(k) {
         const cam = cams[k];
@@ -226,8 +283,8 @@ function start() {
     // HTML labels
     const mk = (text, cls) => { const el = document.createElement('span'); el.className = 'story-label ' + cls; el.textContent = text; labelLayer.appendChild(el); return el; };
     const laneLabels = LANES.map((t) => mk(t, 'lane'));
-    const agentLabels = AGENTS.map((t) => mk(t, 'agent'));
     const tierLabels = TIERS.map((tier) => mk(tier.name, 'tier'));
+    const goalLabels = GOALS.map((g) => mk(g.name, 'goal'));
 
     const m4 = new THREE.Matrix4();
     const P = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
@@ -248,7 +305,7 @@ function start() {
             pos.x += Math.sin(t * 0.35 + d.phase) * 0.18;
             pos.y += Math.cos(t * 0.3 + d.phase * 1.3) * 0.16;
             quat.copy(d.q0).multiply(QT.setFromEuler(ET.set(Math.sin(t * 0.4 + d.phase) * 0.12, Math.cos(t * 0.33 + d.phase) * 0.15, 0)));
-            scl.copy(S_NOTE);
+            scl.copy(S_NOTE).multiplyScalar(0.001);
             col.copy(YELLOW);
         } else if (stage === 1) {
             pos.copy(d.p1);
@@ -271,7 +328,7 @@ function start() {
             pos.copy(d.p3);
             quat.copy(d.q3);
             scl.copy(S_BRICK);
-            col.copy(d.top ? YELLOW : INK);
+            col.copy(INK);
         }
     }
 
@@ -354,26 +411,39 @@ function start() {
         const live = a === 2 || (a === 1 && e > 0.4) || (a === 2 && e < 0.6);
         if (live) for (let i = 0; i < N; i++) { stageState(i, 2, t, B, QB, SB, CB); feed[i].copy(B); }
         modules.forEach((g, k) => {
-            const on = ease(clamp(agentsOn * 1.7 - g.userData.tier * 0.18));
-            g.scale.setScalar(0.001 + on);
-            g.position.copy(g.userData.home);
-            g.position.y += Math.sin(t * 0.9 + k) * 0.025;
-            g.userData.body.material.opacity = on;
-            g.userData.stripMat.opacity = on;
+            const u = g.userData;
+            const on = ease(clamp(agentsOn * 1.7 - u.tier * 0.18));
+            g.scale.setScalar(u.size * (0.001 + on));
+            u.mats.forEach((m) => { m.opacity = on; });
             let glow = 0;
             if (live) {
                 g.getWorldPosition(tmp);
-                for (let i = 0; i < N; i++) glow = Math.max(glow, 1 - (feed[i].distanceTo(tmp) - g.userData.minD) / 0.45);
+                tmp.y += u.size * 0.3;
+                for (let i = 0; i < N; i++) glow = Math.max(glow, 1 - (feed[i].distanceTo(tmp) - u.minD) / 0.45);
             }
-            g.userData.glow = Math.max(clamp(glow), g.userData.glow * 0.94);
-            g.userData.stripMat.emissiveIntensity = 0.1 + g.userData.glow * 1.5;
+            u.glow = Math.max(clamp(glow), u.glow * 0.94);
+            u.glowM.emissiveIntensity = 0.25 + u.glow * 1.6;
+            // idle life, and a small lift while working
+            g.position.copy(u.home);
+            g.position.y += Math.sin(t * 1.1 + k * 1.7) * 0.02 + u.glow * 0.05 * u.size;
+            u.headG.rotation.y = Math.sin(t * 0.7 + k) * 0.25;
+            u.headG.rotation.x = -0.12 * u.glow;
+            u.armL.rotation.z = -0.18 - u.glow * 0.5;
+            u.armR.rotation.z = 0.18 + u.glow * 0.5;
         });
 
+        // the goals: shown first, then again as they fill
+        const goalsOn = Math.max(clamp(1 - p * 1.6), clamp((p - 2.2) * 1.4));
+        goalGroup.visible = goalsOn > 0.01;
+        goalMats.forEach((g) => { g.m.opacity = g.op * goalsOn; });
+        goalGroup.position.y = (1 - ease(goalsOn)) * -0.4;
+
         // shadow under whatever is formed
-        const formed = Math.max(boardOn, agentsOn * 0.6, clamp(p - 2));
+        const formed = Math.max(boardOn, agentsOn * 0.6, goalsOn);
         shadow.material.opacity = formed * 0.9;
-        shadow.position.set(0, p > 2.5 ? -1.5 : -2.25, 0);
-        shadow.scale.set(p > 2.5 ? 8 : 5.5, p > 2.5 ? 2.6 : 2.2, 1);
+        const atGoals = p < 0.5 || p > 2.5;
+        shadow.position.set(0, atGoals ? -1.8 : -2.25, 0);
+        shadow.scale.set(atGoals ? 7 : 5.5, atGoals ? 2.6 : 2.2, 1);
 
         // labels
         const project = (v) => { tmp.copy(v).project(camera); return [(tmp.x * 0.5 + 0.5) * width, (-tmp.y * 0.5 + 0.5) * height]; };
@@ -382,18 +452,12 @@ function start() {
             el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
             el.style.opacity = width > 560 ? clamp(boardOn * 2 - 1) : 0;
         });
-        let top = 0;
-        modules.forEach((g, k) => { if (g.userData.glow > modules[top].userData.glow) top = k; });
-        const narrow = width < 600;
-        agentLabels.forEach((el, k) => {
-            const g = modules[k];
-            g.getWorldPosition(tmp);
-            tmp.y += g.userData.tier === 0 ? 0.42 : 0.36;
-            const [x, y] = project(tmp);
-            el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-            el.style.opacity = clamp(agentsOn * 2 - 1) * (narrow ? (k === top ? 1 : 0) : 1);
-            el.classList.toggle('lit', g.userData.glow > 0.45);
+        goalLabels.forEach((el, k) => {
+            const [x, y] = project(tmp.set(COL_X(k), BASE_Y - BRICK_H / 2 - 0.1 + goalGroup.position.y, 0.6));
+            el.style.transform = `translate(${x}px, ${y}px) translate(-50%, 0)`;
+            el.style.opacity = clamp(goalsOn * 2 - 1);
         });
+        const narrow = width < 600;
         tierLabels.forEach((el, k) => {
             const ty = TIERS[k].y + funnel.position.y;
             const [x, y] = project(tmp.set(-funnelR(TIERS[k].y) - (narrow ? 0.15 : 0.95), ty, 0));
