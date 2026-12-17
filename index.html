@@ -16,9 +16,9 @@
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="apple-touch-icon" href="/favicon.png">
     <title>Matt Bernardy | Building an AI-powered GTM engine in public</title>
-    <meta name="description" content="Marketing leader building a go-to-market engine out of AI agents, and publishing the results every week: impressions, traffic and conversions.">
+    <meta name="description" content="Marketing leader building a go-to-market engine out of AI agents, and sharing what works as I go.">
     <meta property="og:title" content="Matt Bernardy | Building an AI-powered GTM engine in public">
-    <meta property="og:description" content="Marketing leader building a go-to-market engine out of AI agents, and publishing the results every week: impressions, traffic and conversions.">
+    <meta property="og:description" content="Marketing leader building a go-to-market engine out of AI agents, and sharing what works as I go.">
     <meta property="og:image" content="https://www.mattbernardy.com/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="627">
@@ -40,7 +40,7 @@
             <a href="#story" class="logo" aria-label="Matt Bernardy, home">MB</a>
             <ul>
                 <li><a href="#story">How it works</a></li>
-                <li><a href="#results">Results</a></li>
+                <li><a href="#build">The build</a></li>
                 <li><a href="#positioning">Who I am</a></li>
                 <li><a href="#track-record">Track record</a></li>
                 <li><a href="/blog/">Blog</a></li>
@@ -57,7 +57,7 @@
     <div class="mobile-menu">
         <ul>
             <li><a href="#story">How it works</a></li>
-            <li><a href="#results">Results</a></li>
+            <li><a href="#build">The build</a></li>
             <li><a href="#positioning">Who I am</a></li>
             <li><a href="#track-record">Track record</a></li>
             <li><a href="/blog/">Blog</a></li>
@@ -77,7 +77,7 @@
                     <h1>I'm building an AI&#8209;powered GTM engine, in public.</h1>
                     <p class="lede">Two decades of building marketing teams that drove real growth. Now I'm building one out of AI agents. It starts the way any good team does: clear growth goals.</p>
                     <div class="actions">
-                        <a href="#results" class="btn btn-primary">See the results so far</a>
+                        <a href="#build" class="btn btn-primary">Follow the build</a>
                         <a href="/blog/" class="btn btn-quiet">Read the blog</a>
                     </div>
                 </div>
@@ -94,9 +94,9 @@
                 <div class="story-step" data-step="3">
                     <img class="story-still" src="/assets/story-3.jpg" alt="" loading="lazy">
                     <h2>And the results stack up.</h2>
-                    <p>Every conversion lands on the scoreboard, week over week, until it clears the goal. Impressions, visitors and conversions, all tracked in public.</p>
+                    <p>Every conversion counts, week over week, until it clears the goal. Impressions, visitors and conversions, tracked against target every week.</p>
                     <div class="actions">
-                        <a href="#results" class="btn btn-primary">See the numbers</a>
+                        <a href="#build" class="btn btn-primary">Follow the build</a>
                     </div>
                 </div>
             </div>
@@ -126,18 +126,15 @@
         </div>
     </section>
 
-    <section id="results" class="section engine-room">
+    <section id="build" class="section engine-room">
         <div class="container">
             <div class="engine-head">
-                <h2>The scoreboard</h2>
-                <p>Three numbers decide whether this works: how many people see the work, how many visit, and how many sign up or reach out. The agents report them every Monday against the targets below. No cherry-picking.</p>
+                <h2>The build</h2>
+                <p>What I've shipped so far, newest first. The longer story, with what worked and what didn't, is on the blog.</p>
             </div>
-            <div class="scoreboard" id="scoreboard" aria-live="polite"></div>
-            <p class="scoreboard-updated" id="scoreboard-updated"></p>
             <div class="shiplog">
                 <div>
                     <h3>Build log</h3>
-                    <p class="shiplog-note">What shipped, newest first. The longer story is on the blog.</p>
                     <form class="news-form on-dark" data-newsletter novalidate>
                         <label for="news-home">Get the build log by email</label>
                         <div class="news-row">
@@ -148,7 +145,12 @@
                         <p class="news-status" role="status" aria-live="polite"></p>
                     </form>
                 </div>
-                <ol id="buildlog"></ol>
+                <ol id="buildlog">
+                    <li><time datetime="2026-12-17">Dec 17</time><span>Rebuilt this site to tell the story of the build.</span></li>
+                    <li><time datetime="2026-12-16">Dec 16</time><span>Lead capture with source tracking. No form tools, no monthly fee.</span></li>
+                    <li><time datetime="2026-12-16">Dec 16</time><span>Link tagging, so every post can be traced to the visits and conversions it brings in.</span></li>
+                    <li><time datetime="2026-12-16">Dec 16</time><span>Cut 13 agents down to a focused team of six that shares one memory.</span></li>
+                </ol>
             </div>
         </div>
     </section>
@@ -391,7 +393,6 @@
             });
         })();
     </script>
-    <script src="/assets/scoreboard.js" defer></script>
     <script src="/assets/newsletter.js" defer></script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
