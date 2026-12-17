@@ -384,6 +384,9 @@ body > article { max-width: 760px; margin: 0 auto; padding: 56px 32px 96px; }
 .story-labels { position: absolute; inset: 0; pointer-events: none; }
 .story-label { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity; opacity: 0; }
 .story-label.lane { font-size: 13px; font-weight: 650; color: var(--muted); }
+.story-label.tier { font-size: 14px; font-weight: 650; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+.story-label.tier::after { content: ""; width: 28px; height: 1px; background: var(--ink); opacity: .45; }
+@media (max-width: 600px) { .story-label.tier { font-size: 12px; } .story-label.tier::after { width: 12px; } }
 .story-label.agent {
     font-size: 13px;
     font-weight: 650;
@@ -475,6 +478,7 @@ body > article { max-width: 760px; margin: 0 auto; padding: 56px 32px 96px; }
     background: rgba(255, 255, 255, .03);
 }
 .agent h3 { font-size: 20px; color: #fff; letter-spacing: -0.015em; }
+.agent .tier { margin-top: 2px; font-size: 13px; font-weight: 650; color: var(--sticky); }
 .agent p { margin-top: 6px; font-size: 15px; color: #b3c0c7; }
 .agent .now { margin-top: auto; padding-top: 16px; color: #eef2f4; display: flex; gap: 10px; align-items: baseline; }
 .agent .now span {
@@ -486,7 +490,7 @@ body > article { max-width: 760px; margin: 0 auto; padding: 56px 32px 96px; }
     background: var(--sticky);
     color: var(--ink);
 }
-.agent h3 + p { min-height: 3em; }
+.agent .tier + p { min-height: 3em; }
 .shiplog { margin-top: 56px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 72px; }
 .shiplog h3 { font-size: 15px; font-weight: 650; color: #b3c0c7; }
 .shiplog ol { list-style: none; margin: 0; padding: 0; border-top: 2px solid rgba(255, 255, 255, .7); }
@@ -506,7 +510,7 @@ body > article { max-width: 760px; margin: 0 auto; padding: 56px 32px 96px; }
 
 @media (max-width: 640px) {
     .agents { grid-template-columns: 1fr; }
-    .agent h3 + p { min-height: 0; }
+    .agent .tier + p { min-height: 0; }
     .shiplog li { grid-template-columns: 60px 1fr; }
 }
 

@@ -2,11 +2,18 @@
 // Stage 0: ideas are out there. 1: they get organized. 2: agents transform them. 3: the result is impact.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const YELLOW = new THREE.Color(0xffe45c);
 const INK = new THREE.Color(0x1e2a32);
 const LANES = ['Events', 'Conversations', 'Lessons', 'Builds'];
-const AGENTS = ['Chief of Staff', 'Content', 'Network', 'Revenue', 'Reviewer', 'Engineer'];
+const TIERS = [
+    { name: 'Reach', y: 1.18, agents: ['Content', 'Network'], spread: 0.8, size: 0.5 },
+    { name: 'Nurture', y: 0.15, agents: ['Chief of Staff', 'Reviewer'], spread: 1.0, size: 0.44 },
+    { name: 'Convert', y: -0.85, agents: ['Revenue', 'Engineer'], spread: 1.25, size: 0.38 },
+];
+// Width of the funnel at height y
+const funnelR = (y) => 0.3 + 2.25 * Math.pow(Math.min(1, Math.max(0, (y + 1.6) / 3.2)), 1.35);
 const N = 20;
 const BARS = [2, 3, 4, 5, 6];
 
@@ -75,8 +82,11 @@ function start() {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xd3dade, 1.35));
-    const key = new THREE.DirectionalLight(0xffffff, 1.5);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd3dade, 0.9));
+    const key = new THREE.DirectionalLight(0xffffff, 1.2);
     key.position.set(3, 6, 8);
     scene.add(key);
     const fill = new THREE.DirectionalLight(0xffffff, 0.45);
@@ -111,27 +121,50 @@ function start() {
     scene.add(board);
     const boardMats = [boardBody.material, lineMat, head.material];
 
-    // Stage 2: the agents and the line they sit on
-    const agents = new THREE.Group();
-    scene.add(agents);
-    const track = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.01, 0.01, 8.2, 8),
-        new THREE.MeshBasicMaterial({ color: 0x1e2a32, transparent: true, opacity: 0.25 })
-    );
-    track.rotation.z = Math.PI / 2;
-    agents.add(track);
-    const agentGeo = new RoundedBoxGeometry(0.66, 0.66, 0.66, 5, 0.12);
-    const stripGeo = new RoundedBoxGeometry(0.38, 0.05, 0.02, 2, 0.01);
-    const modules = AGENTS.map((name, k) => {
-        const g = new THREE.Group();
-        const body = new THREE.Mesh(agentGeo, new THREE.MeshPhysicalMaterial({ color: 0x1e2a32, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.35, transparent: true }));
-        const stripMat = new THREE.MeshStandardMaterial({ color: 0xffe45c, emissive: 0xffe45c, emissiveIntensity: 0.1, transparent: true });
-        const strip = new THREE.Mesh(stripGeo, stripMat);
-        strip.position.set(0, -0.17, 0.335);
-        g.add(body, strip);
-        g.userData = { x: (k - 2.5) * 1.12, body, stripMat, glow: 0 };
-        agents.add(g);
-        return g;
+    // Stage 2: the funnel, three tiers, two agents on each
+    const funnel = new THREE.Group();
+    scene.add(funnel);
+    const profile = [new THREE.Vector2(0.22, -2.0), new THREE.Vector2(0.27, -1.6)];
+    for (let y = -1.5; y <= 1.62; y += 0.08) profile.push(new THREE.Vector2(funnelR(y), y));
+    const shellMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe9eef1, roughness: 0.18, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1,
+        transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false,
+    });
+    const shell = new THREE.Mesh(new THREE.LatheGeometry(profile, 128), shellMat);
+    funnel.add(shell);
+    const ringMats = [];
+    const ring = (r, y, tube, color, op) => {
+        const m = new THREE.MeshStandardMaterial({ color, roughness: 0.5, transparent: true, opacity: op });
+        const mesh = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 12, 160), m);
+        mesh.rotation.x = Math.PI / 2;
+        mesh.position.y = y;
+        funnel.add(mesh);
+        ringMats.push({ m, op });
+    };
+    ring(funnelR(1.62), 1.62, 0.022, 0x1e2a32, 1);
+    TIERS.forEach((tier) => ring(funnelR(tier.y), tier.y, 0.01, 0x1e2a32, 0.55));
+
+    const modules = [];
+    const AGENTS = [];
+    TIERS.forEach((tier, ti) => {
+        const geo = new RoundedBoxGeometry(tier.size, tier.size, tier.size, 5, tier.size * 0.2);
+        const strip = new RoundedBoxGeometry(tier.size * 0.56, tier.size * 0.075, 0.02, 2, 0.008);
+        tier.agents.forEach((name, side) => {
+            const a = Math.PI / 2 + (side === 0 ? 1 : -1) * tier.spread;
+            const r = funnelR(tier.y) + tier.size * 0.78;
+            const g = new THREE.Group();
+            g.position.set(Math.cos(a) * r, tier.y, Math.sin(a) * r);
+            g.rotation.y = -a + Math.PI / 2;
+            const body = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: 0x1e2a32, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.25, transparent: true }));
+            const stripMat = new THREE.MeshStandardMaterial({ color: 0xffe45c, emissive: 0xffe45c, emissiveIntensity: 0.1, transparent: true });
+            const s = new THREE.Mesh(strip, stripMat);
+            s.position.set(0, -tier.size * 0.26, tier.size / 2 + 0.006);
+            g.add(body, s);
+            g.userData = { tier: ti, body, stripMat, glow: 0, home: g.position.clone(), minD: funnelR(tier.y) * 0.3 + tier.size * 0.78 };
+            funnel.add(g);
+            modules.push(g);
+            AGENTS.push(name);
+        });
     });
 
     // The notes: one instanced mesh, every note moves through all four stages
@@ -179,20 +212,22 @@ function start() {
     const cams = [
         { c: v3(0, 0.2, 0), hw: 4.3, hh: 2.9, lift: 0.3 },
         { c: v3(0, 0.3, 0), hw: 2.3, hh: 2.85, lift: 0.2 },
-        { c: v3(0, 0.0, 0), hw: 3.7, hh: 1.3, lift: 1.3 },
+        { c: v3(0, -0.05, 0), hw: 3.4, hwNarrow: 2.8, hh: 2.45, lift: 2.4 },
         { c: v3(0, -0.1, 0), hw: 2.7, hh: 1.75, lift: 1.1 },
     ];
     function camDist(k) {
         const cam = cams[k];
         const half = THREE.MathUtils.degToRad(camera.fov / 2);
         const tv = Math.tan(half);
-        return Math.max(cam.hh / tv, cam.hw / (tv * camera.aspect)) * 1.12 + 1.2;
+        const hw = camera.aspect < 0.9 && cam.hwNarrow ? cam.hwNarrow : cam.hw;
+        return Math.max(cam.hh / tv, hw / (tv * camera.aspect)) * 1.12 + 1.2;
     }
 
     // HTML labels
     const mk = (text, cls) => { const el = document.createElement('span'); el.className = 'story-label ' + cls; el.textContent = text; labelLayer.appendChild(el); return el; };
     const laneLabels = LANES.map((t) => mk(t, 'lane'));
     const agentLabels = AGENTS.map((t) => mk(t, 'agent'));
+    const tierLabels = TIERS.map((tier) => mk(tier.name, 'tier'));
 
     const m4 = new THREE.Matrix4();
     const P = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
@@ -201,8 +236,9 @@ function start() {
     const C = new THREE.Color(), CA = new THREE.Color(), CB = new THREE.Color();
     const tmp = new THREE.Vector3();
     const QT = new THREE.Quaternion(), ET = new THREE.Euler();
+    const feed = Array.from({ length: N }, () => new THREE.Vector3());
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-    let width = 1, height = 1;
+    let width = 1, height = 1, sway = 0;
 
     // Where each note is at a stage, written into out vectors
     function stageState(i, stage, t, pos, quat, scl, col) {
@@ -220,17 +256,17 @@ function start() {
             scl.copy(S_NOTE).multiplyScalar(0.92);
             col.copy(YELLOW);
         } else if (stage === 2) {
-            const u = (d.u + t * 0.045) % 1;
-            const x = lerp(-4.1, 4.1, u);
-            pos.set(x, 0.0, 0);
-            // transformation happens across the agents
-            const f = ease(clamp((x + 3.1) / 6.2));
-            quat.identity();
+            const u = (d.u + t * 0.05) % 1;
+            const y = lerp(2.4, -2.7, u);
+            const rad = y > 1.6 ? funnelR(1.6) * 0.72 : y < -1.6 ? 0.0 : funnelR(y) * 0.7;
+            const ang = d.phase + u * Math.PI * 5 + sway;
+            pos.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+            const f = ease(clamp((1.3 - y) / 2.9));
+            quat.setFromEuler(ET.set(0.35 * Math.sin(ang * 2), -ang, 0.25));
             scl.copy(S_FEED).lerp(S_CARD, f);
+            const edge = Math.min(u / 0.07, (1 - u) / 0.07, 1);
+            scl.multiplyScalar(ease(clamp(edge)));
             col.copy(YELLOW).lerp(INK, f);
-            // hide while inside an agent, so notes read as passing through
-            const inside = modules.reduce((m, g) => Math.max(m, 1 - Math.abs(x - g.userData.x) / 0.36), 0);
-            scl.multiplyScalar(1 - clamp(inside) * 0.9);
         } else {
             pos.copy(d.p3);
             quat.copy(d.q3);
@@ -290,7 +326,7 @@ function start() {
             P.z += Math.sin(Math.PI * ei) * 1.1;
             Q.copy(QA).slerp(QB, ei);
             S.copy(SA).lerp(SB, ei);
-            C.copy(CA).lerp(CB, ei);
+            C.copy(CA).lerp(CB, Math.min(1, ei * 1.7));
             m4.compose(P, Q, S);
             notes.setMatrixAt(i, m4);
             notes.setColorAt(i, C);
@@ -305,34 +341,39 @@ function start() {
         board.position.z = -0.1 - (1 - boardOn) * 1.5;
         boardMats.forEach((m) => { m.opacity = boardOn; });
 
-        // agents in stage 2
+        // the funnel in stage 2
         const agentsOn = clamp(1 - Math.abs(p - 2) * 1.5);
-        agents.visible = agentsOn > 0.01;
-        track.material.opacity = 0.25 * agentsOn;
+        funnel.visible = agentsOn > 0.01;
+        sway = Math.sin(t * 0.22) * 0.32;
+        funnel.rotation.y = sway;
+        const fo = ease(agentsOn);
+        funnel.position.y = (1 - fo) * -0.6;
+        shellMat.opacity = 0.2 * fo;
+        ringMats.forEach((r) => { r.m.opacity = r.op * fo; });
+        funnel.updateMatrixWorld();
+        const live = a === 2 || (a === 1 && e > 0.4) || (a === 2 && e < 0.6);
+        if (live) for (let i = 0; i < N; i++) { stageState(i, 2, t, B, QB, SB, CB); feed[i].copy(B); }
         modules.forEach((g, k) => {
-            const on = ease(clamp(agentsOn * 1.6 - k * 0.1));
-            g.position.set(g.userData.x, (1 - on) * -1.2, 0);
+            const on = ease(clamp(agentsOn * 1.7 - g.userData.tier * 0.18));
             g.scale.setScalar(0.001 + on);
+            g.position.copy(g.userData.home);
+            g.position.y += Math.sin(t * 0.9 + k) * 0.025;
             g.userData.body.material.opacity = on;
             g.userData.stripMat.opacity = on;
-            // light up when a note passes through
             let glow = 0;
-            if (a === 2 || (a === 1 && e > 0.5)) {
-                for (let i = 0; i < N; i++) {
-                    const x = lerp(-4.1, 4.1, (data[i].u + t * 0.045) % 1);
-                    glow = Math.max(glow, 1 - Math.abs(x - g.userData.x) / 0.3);
-                }
+            if (live) {
+                g.getWorldPosition(tmp);
+                for (let i = 0; i < N; i++) glow = Math.max(glow, 1 - (feed[i].distanceTo(tmp) - g.userData.minD) / 0.45);
             }
-            g.userData.glow = Math.max(clamp(glow), g.userData.glow * 0.93);
-            g.userData.stripMat.emissiveIntensity = 0.1 + g.userData.glow * 1.4;
-            g.rotation.y = Math.sin(t * 0.6 + k) * 0.05;
+            g.userData.glow = Math.max(clamp(glow), g.userData.glow * 0.94);
+            g.userData.stripMat.emissiveIntensity = 0.1 + g.userData.glow * 1.5;
         });
 
         // shadow under whatever is formed
-        const formed = Math.max(boardOn, agentsOn, clamp(p - 2));
+        const formed = Math.max(boardOn, agentsOn * 0.6, clamp(p - 2));
         shadow.material.opacity = formed * 0.9;
         shadow.position.set(0, p > 2.5 ? -1.5 : -2.25, 0);
-        shadow.scale.set(p > 1.5 ? 8 : 5.5, p > 1.5 ? 2.6 : 2.2, 1);
+        shadow.scale.set(p > 2.5 ? 8 : 5.5, p > 2.5 ? 2.6 : 2.2, 1);
 
         // labels
         const project = (v) => { tmp.copy(v).project(camera); return [(tmp.x * 0.5 + 0.5) * width, (-tmp.y * 0.5 + 0.5) * height]; };
@@ -343,15 +384,21 @@ function start() {
         });
         let top = 0;
         modules.forEach((g, k) => { if (g.userData.glow > modules[top].userData.glow) top = k; });
+        const narrow = width < 600;
         agentLabels.forEach((el, k) => {
             const g = modules[k];
-            const narrow = width < 600;
-            const above = narrow || k % 2 === 0;
-            const [x, y] = project(tmp.set(g.userData.x, g.position.y + (above ? 0.62 : -0.6), 0));
-            el.style.transform = `translate(${x}px, ${y}px) translate(-50%, ${above ? '-100%' : '0'})`;
-            const lit = g.userData.glow > 0.4;
+            g.getWorldPosition(tmp);
+            tmp.y += g.userData.tier === 0 ? 0.42 : 0.36;
+            const [x, y] = project(tmp);
+            el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
             el.style.opacity = clamp(agentsOn * 2 - 1) * (narrow ? (k === top ? 1 : 0) : 1);
-            el.classList.toggle('lit', lit);
+            el.classList.toggle('lit', g.userData.glow > 0.45);
+        });
+        tierLabels.forEach((el, k) => {
+            const ty = TIERS[k].y + funnel.position.y;
+            const [x, y] = project(tmp.set(-funnelR(TIERS[k].y) - (narrow ? 0.15 : 0.95), ty, 0));
+            el.style.transform = `translate(${x}px, ${y}px) translate(-100%, -50%)`;
+            el.style.opacity = clamp(agentsOn * 2 - 1);
         });
 
         // copy
