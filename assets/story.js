@@ -2,7 +2,7 @@
 // Stage 0: set growth goals. 1: map the workflow that hits them. 2: agents run the funnel. 3: growth over time.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 
 const YELLOW = new THREE.Color(0xffe45c);
 const INK = new THREE.Color(0x1e2a32);
@@ -80,6 +80,65 @@ function softShadow() {
     return new THREE.CanvasTexture(c);
 }
 
+// A small photo studio, baked into the environment map: a big softbox overhead,
+// two tall strips at the sides, a low fill from the camera. Gives the glossy parts soft, clean highlights.
+function studioEnvironment(renderer) {
+    const s = new THREE.Scene();
+    const wall = new THREE.MeshBasicMaterial({ color: 0xd2d6d9, side: THREE.BackSide });
+    s.add(new THREE.Mesh(new THREE.BoxGeometry(24, 24, 24), wall));
+    const panel = (w, h, pos, rot, k) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide }));
+        m.position.set(...pos);
+        m.rotation.set(...rot);
+        s.add(m);
+    };
+    panel(12, 8, [0, 11, 1], [Math.PI / 2, 0, 0], 3.2);      // overhead softbox
+    panel(3, 14, [-11, 2, 3], [0, Math.PI / 2, 0], 2.4);     // left strip
+    panel(3, 14, [11, 2, -1], [0, -Math.PI / 2, 0], 1.5);    // right strip
+    panel(16, 5, [0, 3, 11], [0, Math.PI, 0], 1.1);           // fill from the front
+    panel(24, 24, [0, -11.5, 0], [-Math.PI / 2, 0, 0], 1.25); // white sweep below
+    const pm = new THREE.PMREMGenerator(renderer);
+    const tex = pm.fromScene(s, 0.035).texture;
+    pm.dispose();
+    return tex;
+}
+
+// The floor: a faint, softened mirror that fades out at its edges, so the page stays white
+const FloorShader = {
+    name: 'FloorShader',
+    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, strength: { value: 0.22 }, size: { value: new THREE.Vector2(1, 1) } },
+    vertexShader: /* glsl */`
+        uniform mat4 textureMatrix;
+        uniform vec2 size;
+        varying vec4 vUv;
+        varying vec2 vLocal;
+        void main() {
+            vUv = textureMatrix * vec4(position, 1.0);
+            vLocal = position.xy / size;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float strength;
+        varying vec4 vUv;
+        varying vec2 vLocal;
+        void main() {
+            vec2 uv = vUv.xy / vUv.w;
+            vec4 c = texture2D(tDiffuse, uv) * 0.2;
+            for (int i = 0; i < 8; i++) {
+                float a = float(i) * 0.785398;
+                vec2 o = vec2(cos(a), sin(a));
+                c += texture2D(tDiffuse, uv + o * 0.0035) * 0.06;
+                c += texture2D(tDiffuse, uv + o * 0.008) * 0.04;
+            }
+            vec2 e = abs(vLocal) * 2.0;
+            float fade = (1.0 - smoothstep(0.35, 1.0, e.x)) * (1.0 - smoothstep(0.1, 1.0, e.y));
+            gl_FragColor = vec4(c.rgb, c.a * strength * fade);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+        }`,
+};
+
 // A tube that can be drawn progressively with setDrawRange
 function drawableTube(curve, radius, color, segments = 120) {
     const geo = new THREE.TubeGeometry(curve, segments, radius, 10, false);
@@ -119,20 +178,44 @@ function start() {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.55;
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xd3dade, 0.9));
-    const key = new THREE.DirectionalLight(0xffffff, 1.2);
-    key.position.set(3, 6, 8);
-    scene.add(key);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.45);
-    fill.position.set(-6, 2, 4);
-    scene.add(fill);
+    // Soft studio light: most of it comes from the environment, one high key light casts soft shadows
+    scene.environment = studioEnvironment(renderer);
+    scene.environmentIntensity = 0.85;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xe4e9ec, 0.55));
+    const key = new THREE.DirectionalLight(0xfffaf2, 1.35);
+    key.position.set(2.5, 9, 4.5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.radius = 7;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.02;
+    Object.assign(key.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 24 });
+    scene.add(key, key.target);
+
+    // The floor: a soft shadow catcher and a faint reflection. It rises and falls to sit under each stage.
+    const FLOOR_W = 15, FLOOR_D = 9;
+    const floor = new THREE.Group();
+    scene.add(floor);
+    const mirror = new Reflector(new THREE.PlaneGeometry(FLOOR_W, FLOOR_D), {
+        shader: FloorShader, textureWidth: 1024, textureHeight: 1024, clipBias: 0.002, multisample: 0,
+    });
+    mirror.material.transparent = true;
+    mirror.material.depthWrite = false;
+    mirror.material.uniforms.size.value.set(FLOOR_W, FLOOR_D);
+    mirror.rotation.x = -Math.PI / 2;
+    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_W, FLOOR_D), new THREE.ShadowMaterial({ color: 0x1e2a32, opacity: 0.12, depthWrite: false }));
+    catcher.rotation.x = -Math.PI / 2;
+    catcher.position.y = 0.002;
+    catcher.receiveShadow = true;
+    floor.add(mirror, catcher);
 
     const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
     const q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
@@ -145,7 +228,8 @@ function start() {
         new THREE.MeshBasicMaterial({ map: softShadow(), transparent: true, depthWrite: false, opacity: 0 })
     );
     shadow.rotation.x = -Math.PI / 2;
-    scene.add(shadow);
+    shadow.position.y = 0.004;
+    floor.add(shadow);
 
     // Stage 0: four growth goals, as targets
     const goals = new THREE.Group();
@@ -261,16 +345,19 @@ function start() {
     COUNTS.forEach((n, w) => { for (let k = 0; k < n; k++) tiles.push({ w, k }); });
     const T = tiles.length;
     tiles.forEach((d, g) => {
-        d.start = 2.22 + 0.68 * (g / T);
+        // every tile lands and settles before the final hold at stage 3
+        d.start = 2.2 + 0.5 * (g / T);
         d.pos = v3(BAR_X(d.w), BASE + d.k * TP + TH / 2, 0);
         d.settled = d.k >= GOAL_N ? YELLOW.clone() : new THREE.Color(0x9aa4aa).lerp(INK, Math.pow(d.w / (COUNTS.length - 1), 0.8));
     });
     const stack = new THREE.InstancedMesh(
         new RoundedBoxGeometry(0.5, TH, 0.5, 3, 0.035),
-        new THREE.MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.2 }),
+        new THREE.MeshPhysicalMaterial({ roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.12 }),
         T
     );
     stack.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    stack.frustumCulled = false; // instances move far from where they start
+    stack.castShadow = true;
     chart.add(stack);
     const SPOUT = v3(0, -2.35, 0);
 
@@ -280,8 +367,8 @@ function start() {
     const profile = [new THREE.Vector2(0.22, -2.0), new THREE.Vector2(0.27, -1.6)];
     for (let y = -1.5; y <= 1.62; y += 0.08) profile.push(new THREE.Vector2(funnelR(y), y));
     const shellMat = new THREE.MeshPhysicalMaterial({
-        color: 0xe9eef1, roughness: 0.18, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1,
-        transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false,
+        color: 0xf4f7f9, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05,
+        envMapIntensity: 1.6, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false,
     });
     const shell = new THREE.Mesh(new THREE.LatheGeometry(profile, 128), shellMat);
     funnel.add(shell);
@@ -355,10 +442,11 @@ function start() {
     // The notes: one instanced mesh, every note moves through all four stages
     const notes = new THREE.InstancedMesh(
         new THREE.BoxGeometry(1, 1, 1),
-        new THREE.MeshStandardMaterial({ map: noteTexture(), roughness: 0.85, emissive: 0x383838 }),
+        new THREE.MeshStandardMaterial({ map: noteTexture(), roughness: 0.7, emissive: 0x1c1c1c }),
         N
     );
     notes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    notes.frustumCulled = false; // instances move far from where they start
     scene.add(notes);
 
     const r = rng(7);
@@ -386,10 +474,11 @@ function start() {
     const M = 100;
     const dots = new THREE.InstancedMesh(
         new THREE.BoxGeometry(1, 1, 0.07),
-        new THREE.MeshStandardMaterial({ map: noteTexture(), roughness: 0.85, emissive: 0x383838 }),
+        new THREE.MeshStandardMaterial({ map: noteTexture(), roughness: 0.7, emissive: 0x1c1c1c }),
         M
     );
     dots.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    dots.frustumCulled = false; // instances move far from where they start
     funnel.add(dots);
     const dr = rng(19);
     const dotData = [];
@@ -529,6 +618,8 @@ function start() {
         width = Math.max(1, rect.width);
         height = Math.max(1, rect.height);
         renderer.setSize(width, height, false);
+        const dpr = renderer.getPixelRatio();
+        mirror.getRenderTarget().setSize(Math.round(width * dpr * 0.6), Math.round(height * dpr * 0.6));
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
     }
@@ -553,12 +644,13 @@ function start() {
         for (let k = 0; k < 3; k++) {
             const m0 = starts[k] + HOLD[k];
             if (c < m0) return { p: k, fade: k === 0 ? clamp(c / FADE) : 1 };
-            if (c < starts[k + 1]) return { p: k + clamp((c - m0) / MOVE[k]), fade: 1 };
+            // moves ease in and out, so each stage starts gently and lands softly
+            if (c < starts[k + 1]) return { p: k + ease((c - m0) / MOVE[k]), fade: 1 };
         }
         const end = starts[3] + HOLD[3];
         return { p: 3, fade: c < end ? 1 : clamp(1 - (c - end) / FADE) };
     }
-    let target = 0, stageNow = 0;
+    let target = 0, stageNow = 0, stageVel = 0;
     if (typeof window.__storyStage === 'number') stageNow = target = window.__storyStage;
 
     const project = (v) => { tmp.copy(v).project(camera); return [(tmp.x * 0.5 + 0.5) * width, (-tmp.y * 0.5 + 0.5) * height]; };
@@ -570,18 +662,21 @@ function start() {
 
     function frame(ms) {
         const t = ms / 1000;
+        const dt = lastMs == null ? 0 : Math.min(0.1, (ms - lastMs) / 1000);
+        lastMs = ms;
         if (typeof window.__storyStage === 'number') {
+            // a stage set from outside: a critically damped spring, no overshoot
             target = window.__storyStage;
-            stageNow += (target - stageNow) * 0.085;
-            if (Math.abs(target - stageNow) < 0.0005) stageNow = target;
+            const W = 6.5, h = Math.min(dt, 0.05);
+            stageVel += (W * W * (target - stageNow) - 2 * W * stageVel) * h;
+            stageNow += stageVel * h;
+            if (Math.abs(target - stageNow) < 0.0005 && Math.abs(stageVel) < 0.002) { stageNow = target; stageVel = 0; }
         } else {
-            const dt = lastMs == null ? 0 : Math.min(0.1, (ms - lastMs) / 1000);
             playT += dt;
             const a = autoStage(playT);
             stageNow = a.p;
             wrap.style.opacity = a.fade;
         }
-        lastMs = ms;
         const p = stageNow;
         const a = Math.min(2, Math.floor(p));
         const e = p - a;
@@ -690,7 +785,7 @@ function start() {
         for (let g = 0; g < T; g++) {
             const d = tiles[g];
             const f = ease(clamp((p - d.start) / 0.11));
-            const settle = clamp((p - d.start - 0.09) / 0.08);
+            const settle = clamp((p - d.start - 0.1) / 0.035);
             P.copy(SPOUT).lerp(d.pos, f);
             P.z += Math.sin(Math.PI * f) * 0.25;
             P.y += Math.sin(Math.PI * f) * 0.35;
@@ -708,12 +803,19 @@ function start() {
         place(goalLineLabel, tmp.set(-chartW / 2 - 0.1, goalY, 0.3), 'translate(-100%, -50%)', chartOn);
         place(chartTitle, tmp, '', 0);
 
-        // shadow under whatever is formed
-        const formed = Math.max(agentsOn * 0.6, chartOn);
-        shadow.material.opacity = formed * 0.9;
-        if (p < 0.6) { shadow.position.set(0, -1.12, 0); shadow.scale.set(7.5, 1.6, 1); }
-        else if (p < 2.5) { shadow.position.set(0, -2.25, 0); shadow.scale.set(5.5, 2.2, 1); }
-        else { shadow.position.set(0, CHART_Y - BRICK / 2 - 0.02, 0); shadow.scale.set(8, 1.6, 1); }
+        // the floor glides to sit under each stage
+        const FY = [-1.05, -1.3, -2.32, BASE - 0.003];
+        // before the results, it rises fast, while the funnel fades and before the first tile lands
+        const fk = Math.min(2, Math.floor(p));
+        const fe = fk === 2 ? ease(clamp((p - 2.0) / 0.2)) : ease(clamp((p - fk - 0.15) / 0.7));
+        floor.position.y = lerp(FY[fk], FY[fk + 1], fe);
+        // the reflection dims while the floor moves, so nothing reflects from the wrong height
+        mirror.material.uniforms.strength.value = 0.22 * (1 - Math.sin(Math.PI * fe));
+        floor.position.x = p < 1 ? GOAL_END.x * (1 - ease(p)) : 0;
+        const formed = Math.max(agentsOn, chartOn);
+        shadow.material.opacity = formed * 0.55;
+        if (p < 2.5) { shadow.position.x = 0; shadow.scale.set(4.2, 2.2, 1); }
+        else { shadow.position.x = 0; shadow.scale.set(8, 1.4, 1); }
 
         // copy
         const active = Math.round(p);
