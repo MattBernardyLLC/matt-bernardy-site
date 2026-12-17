@@ -31,6 +31,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Caveat:wght@600&family=Permanent+Marker&display=swap">
     <link rel="stylesheet" href="/site.css">
+    <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+    <script type="module" src="/assets/engine.js"></script>
 </head>
 <body>
     <nav>
@@ -38,7 +40,7 @@
             <a href="#home" class="logo" aria-label="Matt Bernardy, home">MB</a>
             <ul>
                 <li><a href="#positioning">Who I am</a></li>
-                <li><a href="#ai">AI</a></li>
+                <li><a href="#engine">The engine</a></li>
                 <li><a href="#track-record">Track record</a></li>
                 <li><a href="#services">Services</a></li>
                 <li><a href="/blog/">Resources</a></li>
@@ -55,7 +57,7 @@
     <div class="mobile-menu">
         <ul>
             <li><a href="#positioning">Who I am</a></li>
-            <li><a href="#ai">AI</a></li>
+            <li><a href="#engine">The engine</a></li>
             <li><a href="#approach">Approach</a></li>
             <li><a href="#track-record">Track record</a></li>
             <li><a href="#services">Services</a></li>
@@ -64,23 +66,23 @@
         </ul>
     </div>
 
-    <header id="home" class="hero">
-        <div class="container">
+    <header id="home" class="hero hero-engine">
+        <div class="engine-stage" id="engine-3d" aria-hidden="true">
+            <canvas></canvas>
+            <img class="engine-fallback" src="/assets/engine.png" alt="">
+            <div class="engine-labels"></div>
+            <span class="flow-tag flow-in">Ideas in</span>
+            <span class="flow-tag flow-out">Leads out</span>
+        </div>
+        <div class="container hero-copy">
+            <h1>I build AI&#8209;first marketing teams for funded B2B startups.</h1>
             <div>
-                <h1>I build marketing engines grounded in market insight, enabled by AI.</h1>
-                <p class="lede">I don't give you strategy decks and best practices. I build marketing functions from scratch: teams, systems, and AI-powered workflows that scale revenue. Two decades turning customer data and market insights into measurable growth for Series A-C startups.</p>
-                <div class="actions">
-                    <a href="#contact" class="btn btn-primary">Start a conversation</a>
-                    <a href="/blog/" class="btn btn-quiet">Read the case studies</a>
-                </div>
+            <p class="lede">Instead of hiring four people, you get a working system in 60 days. The one below runs my own marketing.</p>
+            <div class="actions">
+                <a href="#contact" class="btn btn-primary">Start a conversation</a>
+                <a href="#engine" class="btn btn-quiet">See how mine works</a>
             </div>
-            <figure class="portrait">
-                <img src="Website Headshot.jpg" alt="Matt Bernardy" width="400" height="400">
-                <figcaption class="sticky-note">
-                    <span>Say hello:</span>
-                    <a href="mailto:hello@mattbernardy.com">hello@mattbernardy.com</a>
-                </figcaption>
-            </figure>
+            </div>
         </div>
     </header>
 
@@ -92,11 +94,45 @@
         </div>
     </section>
 
+    <section id="engine" class="section engine-room">
+        <div class="container">
+            <div class="engine-head">
+                <h2>The engine that runs my marketing</h2>
+                <p>Six AI agents, one shared memory in plain text, zero new hires. Every ask becomes a brief with a goal, a deadline, and a clear definition of done. I approve anything that goes out in my name. It's the same system I build for clients.</p>
+            </div>
+            <div class="agents">
+                <div class="agent"><h3>Chief of Staff</h3><p>Turns my asks into briefs and keeps the backlog moving.</p><p class="now"><span>Now</span>Running 13 open items, oldest first.</p></div>
+                <div class="agent"><h3>Content</h3><p>Drafts posts and emails in my voice. I approve every one.</p><p class="now"><span>Now</span>Writing day 1 of a 14-day LinkedIn test.</p></div>
+                <div class="agent"><h3>Network</h3><p>Finds events worth my time and tracks who I meet.</p><p class="now"><span>Now</span>Lining up two events a week.</p></div>
+                <div class="agent"><h3>Revenue</h3><p>Logs every lead the day it lands and reports traffic by source.</p><p class="now"><span>Now</span>Tracking leads from the new form.</p></div>
+                <div class="agent"><h3>Reviewer</h3><p>Checks work against its brief and nothing else. It never sees the project.</p><p class="now"><span>Now</span>Checking every draft before I see it.</p></div>
+                <div class="agent"><h3>Engineer</h3><p>Maintains the system and ships changes as pull requests I approve.</p><p class="now"><span>Now</span>Shipping this site.</p></div>
+            </div>
+            <div class="shiplog">
+                <div><h3>Shipped</h3><p class="shiplog-note">Logged by the team as work lands.</p></div>
+                <ol>
+                    <li><time datetime="2026-12-17">Dec 17</time><span>Rebuilt this site, including the engine at the top of the page.</span></li>
+                    <li><time datetime="2026-12-16">Dec 16</time><span>Lead capture with source tracking. No form tools, no monthly fee.</span></li>
+                    <li><time datetime="2026-12-16">Dec 16</time><span>Link tagging, so every post can be traced to the leads it brings in.</span></li>
+                    <li><time datetime="2026-12-16">Dec 16</time><span>Cut 13 agents down to a focused team that shares one memory.</span></li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
+
     <section id="positioning" class="section">
         <div class="container split">
             <div class="split-head">
                 <h2>Most marketing consultants talk. I build.</h2>
                 <p>I've built marketing orgs twice from the ground up, from first marketer through acquisition, from zero infrastructure to sustained growth. Every recommendation I make is grounded in data I've collected, systems I've built, or results I've personally delivered.</p>
+                <figure class="portrait">
+                    <img src="Website Headshot.jpg" alt="Matt Bernardy" width="400" height="400">
+                    <figcaption class="sticky-note">
+                        <span>Say hello:</span>
+                        <a href="mailto:hello@mattbernardy.com">hello@mattbernardy.com</a>
+                    </figcaption>
+                </figure>
             </div>
             <div class="groups">
                 <div class="group">
@@ -133,52 +169,10 @@
         </div>
     </section>
 
-    <section id="ai" class="section alt">
+    <section id="approach" class="section alt">
         <div class="container split">
             <div class="split-head">
-                <h2>Building AI-powered marketing systems</h2>
-                <p>While other marketers experiment with prompts, I'm operationalizing AI to deliver compound gains across the entire marketing function.</p>
-                <p class="note"><a href="/blog/ai-content-engine">How I built an AI content engine in Claude Code</a></p>
-            </div>
-            <div class="groups">
-                <div class="group">
-                    <h3>AI implementation</h3>
-                    <div class="item">
-                        <h4>Content workflows</h4>
-                        <p>AI-enabled content development systems that scale output without sacrificing quality or brand voice.</p>
-                    </div>
-                    <div class="item">
-                        <h4>Demand generation</h4>
-                        <p>AI-powered targeting, personalization, and optimization across acquisition channels.</p>
-                    </div>
-                    <div class="item">
-                        <h4>Marketing operations</h4>
-                        <p>Automated reporting, data enrichment, and process optimization that free your team for strategic work.</p>
-                    </div>
-                </div>
-                <div class="group">
-                    <h3>Beyond experiments</h3>
-                    <div class="item">
-                        <h4>Production ready</h4>
-                        <p>Not proof-of-concepts or demos. Real workflows integrated into daily operations that deliver measurable results.</p>
-                    </div>
-                    <div class="item">
-                        <h4>Compound gains</h4>
-                        <p>Each AI system builds on the others, so efficiency improvements multiply across the marketing function.</p>
-                    </div>
-                    <div class="item">
-                        <h4>Team enablement</h4>
-                        <p>Tools that make your people more effective, not replace them. AI handles the repeatable. Humans handle the strategic.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="approach" class="section">
-        <div class="container split">
-            <div class="split-head">
-                <h2>Building marketing engines in 6 months</h2>
+                <h2>How I build it</h2>
                 <p>Most startups ready to scale have junior marketers executing tactics without data to guide them. The result is random acts of marketing that burn budget without moving metrics.</p>
                 <p>I start with customer research and market data, build measurement frameworks first, then construct teams and systems around what the data tells us will work. Every phase is testable, measurable, and grounded in evidence.</p>
             </div>
@@ -202,7 +196,7 @@
         </div>
     </section>
 
-    <section id="track-record" class="section alt">
+    <section id="track-record" class="section">
         <div class="container">
             <div class="split">
                 <div class="split-head">
@@ -250,7 +244,7 @@
         </div>
     </section>
 
-    <section id="services" class="section">
+    <section id="services" class="section alt">
         <div class="container">
             <div class="split">
                 <div class="split-head">
@@ -296,7 +290,7 @@
         </div>
     </section>
 
-    <section id="contact" class="section alt">
+    <section id="contact" class="section">
         <div class="container">
             <div class="split">
                 <div class="split-head">
