@@ -1,0 +1,19 @@
+# Matt Bernardy
+
+> Marketing engine builder. Builds marketing functions from scratch: teams, systems, and AI-powered workflows. Two decades in startup marketing, including first marketer at Knock Rentals (acquired by RealPage) and rebuilding the marketing team at Swing Education.
+
+Contact: hello@mattbernardy.com or the form at https://www.mattbernardy.com/#contact
+LinkedIn: https://linkedin.com/in/mattbernardy
+
+## Pages
+
+- [Home](https://www.mattbernardy.com/): Who Matt is, what he has built, and how to work with him
+- [Blog](https://www.mattbernardy.com/blog/): Case studies and AI builds
+
+## Posts
+
+- [How I Built an AI Content Engine in Claude Code](https://www.mattbernardy.com/blog/ai-content-engine): I built an AI content system in Claude Code that takes me from interview to published blog post. Here's exactly how it works and what I learned building it.
+- [Why AI Chatbots Like ChatGPT Give Verbose Answers — 7 Rules That Fix It](https://www.mattbernardy.com/blog/chatgpt-verbosity-fix): AI chatbots like ChatGPT and GPT-4o over-explain by default. Here are 7 rules from Langfuse's AI handbook that cut output in half — copy them into your prompt.
+- [David Goggins ChatGPT Custom Instructions for an AI Accountability Coach](https://www.mattbernardy.com/blog/goggins-chatbot): I built an AI life coach using ChatGPT custom instructions based on David Goggins' 40% Rule, Accountability Mirror, and Cookie Jar. Here are the exact prompts.
+- [How I Broke Through a Growth Plateau: A Brand Case Study](https://www.mattbernardy.com/blog/sacramento-brand-campaign): How a brand experiment using peer advocacy improved LTV:CAC by 30% and cut CPL in a mature market where paid channels had plateaued.
+- [How I Improved LTV/CAC by 3x: A Demand Gen Case Study](https://www.mattbernardy.com/blog/swing-demand-gen-system): How redesigning demand gen around supply reliability drove 3x improvement in LTV/CAC and 125% increase in school partner LTV at Swing Education.
