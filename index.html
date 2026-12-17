@@ -736,6 +736,87 @@
             color: var(--sage-dark);
         }
 
+        .lead-form {
+            margin-bottom: 2rem;
+        }
+
+        .lead-form label {
+            display: block;
+            font-family: 'Permanent Marker', cursive;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--marker-black);
+            margin-bottom: 0.4rem;
+        }
+
+        .lead-form input,
+        .lead-form textarea {
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 1.1rem;
+            border: 3px solid var(--marker-black);
+            background: var(--whiteboard);
+            color: var(--marker-black);
+            font: inherit;
+            font-size: 1rem;
+            border-radius: 0;
+        }
+
+        .lead-form textarea {
+            min-height: 7rem;
+            resize: vertical;
+        }
+
+        .lead-form input:focus,
+        .lead-form textarea:focus {
+            outline: 3px solid var(--marker-blue);
+            outline-offset: 2px;
+        }
+
+        .lead-form .lead-hp {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .lead-form button {
+            background: var(--sticky-yellow);
+            color: var(--marker-black);
+            padding: 0.75rem 1.5rem;
+            border: 3px solid var(--marker-black);
+            font: inherit;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 var(--marker-black);
+            transition: all 0.3s;
+        }
+
+        .lead-form button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 5px 5px 0 var(--marker-black);
+        }
+
+        .lead-form button:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+
+        .lead-status {
+            margin: 1rem 0 0;
+            font-weight: 600;
+        }
+
+        .lead-status.ok {
+            padding: 1rem;
+            background: var(--sticky-green);
+            border-left: 5px solid var(--sage);
+        }
+
+        .lead-status.err {
+            color: var(--marker-red);
+        }
+
         .criteria-list {
             list-style: none;
         }
@@ -1245,6 +1326,32 @@
             <div class="contact-card">
                 <h2>Let's Connect</h2>
                 <p>Whether you need fractional CMO support, want to build a marketing team, or need strategic guidance, I'd love to hear about your challenges.</p>
+                <form class="lead-form" id="lead-form" action="https://api.web3forms.com/submit" method="POST" novalidate>
+                    <input type="hidden" name="access_key" value="WEB3FORMS_ACCESS_KEY">
+                    <input type="hidden" name="subject" value="New lead from mattbernardy.com">
+                    <input type="hidden" name="from_name" value="mattbernardy.com lead form">
+                    <input type="hidden" name="source" id="lead-source">
+                    <input type="hidden" name="medium" id="lead-medium">
+                    <input type="hidden" name="campaign" id="lead-campaign">
+                    <input type="hidden" name="referrer" id="lead-referrer">
+                    <input type="hidden" name="landing_page" id="lead-landing">
+                    <input type="checkbox" name="botcheck" class="lead-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+                    <label for="lead-name">Name</label>
+                    <input type="text" id="lead-name" name="name" autocomplete="name" required>
+
+                    <label for="lead-email">Work email</label>
+                    <input type="email" id="lead-email" name="email" autocomplete="email" required>
+
+                    <label for="lead-company">Company</label>
+                    <input type="text" id="lead-company" name="company" autocomplete="organization">
+
+                    <label for="lead-message">What are you working on?</label>
+                    <textarea id="lead-message" name="message" required></textarea>
+
+                    <button type="submit" id="lead-submit">Send it</button>
+                    <p class="lead-status" id="lead-status" role="status" aria-live="polite"></p>
+                </form>
                 <div class="contact-item">
                     <div class="contact-label">email</div>
                     <div class="contact-value"><a href="mailto:hello@mattbernardy.com">hello@mattbernardy.com</a></div>
@@ -1320,6 +1427,81 @@
             });
         });
 
+
+        // Lead form: remember where the visitor came from, send the lead, tell Google Analytics
+        (function () {
+            var KEY = 'mb_first_touch';
+            var touch = null;
+            try { touch = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
+            if (!touch) {
+                var q = new URLSearchParams(window.location.search);
+                var ref = document.referrer || '';
+                var refHost = '';
+                try { refHost = ref ? new URL(ref).hostname.replace(/^www\./, '') : ''; } catch (e) {}
+                touch = {
+                    source: q.get('utm_source') || refHost || 'direct',
+                    medium: q.get('utm_medium') || (refHost ? 'referral' : 'none'),
+                    campaign: q.get('utm_campaign') || '',
+                    referrer: ref,
+                    landing: window.location.pathname
+                };
+                try { sessionStorage.setItem(KEY, JSON.stringify(touch)); } catch (e) {}
+            }
+
+            var form = document.getElementById('lead-form');
+            if (!form) return;
+            document.getElementById('lead-source').value = touch.source;
+            document.getElementById('lead-medium').value = touch.medium;
+            document.getElementById('lead-campaign').value = touch.campaign;
+            document.getElementById('lead-referrer').value = touch.referrer;
+            document.getElementById('lead-landing').value = touch.landing;
+
+            var status = document.getElementById('lead-status');
+            var button = document.getElementById('lead-submit');
+            var fallback = 'Something went wrong. Email me at hello@mattbernardy.com and I will get right back to you.';
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                status.className = 'lead-status';
+                if (!form.checkValidity()) {
+                    status.className = 'lead-status err';
+                    status.textContent = 'Please add your name, a valid email, and a line about what you are working on.';
+                    form.reportValidity();
+                    return;
+                }
+                button.disabled = true;
+                button.textContent = 'Sending...';
+                var data = {};
+                new FormData(form).forEach(function (v, k) { data[k] = v; });
+
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(data)
+                })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.success, body: j }; }); })
+                .then(function (res) {
+                    if (!res.ok) throw new Error((res.body && res.body.message) || 'send failed');
+                    if (typeof gtag === 'function') {
+                        gtag('event', 'generate_lead', {
+                            lead_source: touch.source,
+                            lead_medium: touch.medium,
+                            lead_campaign: touch.campaign
+                        });
+                    }
+                    form.reset();
+                    button.style.display = 'none';
+                    status.className = 'lead-status ok';
+                    status.textContent = 'Got it. I read every one of these myself and will reply within one business day.';
+                })
+                .catch(function () {
+                    button.disabled = false;
+                    button.textContent = 'Send it';
+                    status.className = 'lead-status err';
+                    status.textContent = fallback;
+                });
+            });
+        })();
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
 </body>
