@@ -40,7 +40,7 @@
             <a href="#story" class="logo" aria-label="Matt Bernardy, home">MB</a>
             <ul>
                 <li><a href="#story">How it works</a></li>
-                <li><a href="#build">The build</a></li>
+                <li><a href="#notes">Notes</a></li>
                 <li><a href="#positioning">Who I am</a></li>
                 <li><a href="#track-record">Track record</a></li>
                 <li><a href="/blog/">Blog</a></li>
@@ -57,7 +57,7 @@
     <div class="mobile-menu">
         <ul>
             <li><a href="#story">How it works</a></li>
-            <li><a href="#build">The build</a></li>
+            <li><a href="#notes">Notes</a></li>
             <li><a href="#positioning">Who I am</a></li>
             <li><a href="#track-record">Track record</a></li>
             <li><a href="/blog/">Blog</a></li>
@@ -77,8 +77,8 @@
                     <h1>I'm building an AI&#8209;powered GTM engine, in public.</h1>
                     <p class="lede">Two decades of building marketing teams that drove real growth. Now I'm building one out of AI agents. It starts the way any good team does: clear growth goals.</p>
                     <div class="actions">
-                        <a href="#build" class="btn btn-primary">Follow the build</a>
-                        <a href="/blog/" class="btn btn-quiet">Read the blog</a>
+                        <a href="#notes" class="btn btn-primary">Read my notes</a>
+                        <a href="#contact" class="btn btn-quiet">Say hello</a>
                     </div>
                 </div>
                 <div class="story-step" data-step="1">
@@ -96,7 +96,7 @@
                     <h2>And the results stack up.</h2>
                     <p>Every conversion counts, week over week, until it clears the goal. Impressions, visitors and conversions, tracked against target every week.</p>
                     <div class="actions">
-                        <a href="#build" class="btn btn-primary">Follow the build</a>
+                        <a href="#notes" class="btn btn-primary">Read my notes</a>
                     </div>
                 </div>
             </div>
@@ -126,17 +126,16 @@
         </div>
     </section>
 
-    <section id="build" class="section engine-room">
+    <section id="notes" class="section engine-room">
         <div class="container">
             <div class="engine-head">
-                <h2>The build</h2>
-                <p>What I've shipped so far, newest first. The longer story, with what worked and what didn't, is on the blog.</p>
+                <h2>Notes on AI in GTM</h2>
+                <p>What I'm building, what I'm learning, and what's actually working as AI changes go-to-market. Written from the work, not the hype.</p>
             </div>
             <div class="shiplog">
                 <div>
-                    <h3>Build log</h3>
                     <form class="news-form on-dark" data-newsletter novalidate>
-                        <label for="news-home">Get the build log by email</label>
+                        <label for="news-home">Get new notes by email</label>
                         <div class="news-row">
                             <input type="email" id="news-home" name="email" placeholder="you@company.com" autocomplete="email" required>
                             <button type="submit">Subscribe</button>
@@ -144,12 +143,12 @@
                         <input type="checkbox" name="botcheck" class="lead-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
                         <p class="news-status" role="status" aria-live="polite"></p>
                     </form>
+                    <a class="notes-all" href="/blog/">All notes</a>
                 </div>
-                <ol id="buildlog">
-                    <li><time datetime="2026-12-17">Dec 17</time><span>Rebuilt this site to tell the story of the build.</span></li>
-                    <li><time datetime="2026-12-16">Dec 16</time><span>Lead capture with source tracking. No form tools, no monthly fee.</span></li>
-                    <li><time datetime="2026-12-16">Dec 16</time><span>Link tagging, so every post can be traced to the visits and conversions it brings in.</span></li>
-                    <li><time datetime="2026-12-16">Dec 16</time><span>Cut 13 agents down to a focused team of six that shares one memory.</span></li>
+                <ol class="notes-list">
+                    <li><span class="note-kind">Building</span><a href="/blog/ai-content-engine.html"><strong>How I built an AI content engine in Claude Code</strong><span>From an interview to a published post, and what I learned building it.</span></a></li>
+                    <li><span class="note-kind">Learning</span><a href="/blog/chatgpt-verbosity-fix.html"><strong>Why AI chatbots over-explain, and 7 rules that fix it</strong><span>Copy them into your prompts. Output gets about half as long.</span></a></li>
+                    <li><span class="note-kind">Playbook</span><a href="/blog/swing-demand-gen-system.html"><strong>How I improved LTV:CAC by 3x</strong><span>Redesigning demand gen around what customers actually needed.</span></a></li>
                 </ol>
             </div>
         </div>
