@@ -385,6 +385,11 @@ body > article { max-width: 760px; margin: 0 auto; padding: 56px 32px 96px; }
 .story-label { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity; opacity: 0; }
 .story-label.lane { font-size: 13px; font-weight: 650; color: var(--muted); }
 .story-label.goal { font-size: 14px; font-weight: 650; color: var(--ink); }
+.story-label.step { font-size: 13px; font-weight: 650; color: var(--ink); }
+.story-label.step.end { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--sticky); }
+.story-label.week { font-size: 12px; font-weight: 600; color: var(--muted); }
+.story-label.goalline { font-size: 12px; font-weight: 700; color: var(--ink); }
+.story-label.chart-title { font-size: 13px; font-weight: 650; color: var(--muted); }
 .story-label.tier { font-size: 14px; font-weight: 650; color: var(--ink); display: flex; align-items: center; gap: 10px; }
 .story-label.tier::after { content: ""; width: 28px; height: 1px; background: var(--ink); opacity: .45; }
 @media (max-width: 600px) { .story-label.goal { font-size: 12px; } .story-label.tier { font-size: 12px; } .story-label.tier::after { width: 12px; } }

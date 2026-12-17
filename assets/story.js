@@ -1,12 +1,13 @@
 // The story at the top of the home page, driven by scroll.
-// Stage 0: the goals. 1: the processes. 2: agents run the funnel. 3: the goals grow.
+// Stage 0: set growth goals. 1: map the workflow that hits them. 2: agents run the funnel. 3: growth over time.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const YELLOW = new THREE.Color(0xffe45c);
 const INK = new THREE.Color(0x1e2a32);
-const LANES = ['Create', 'Distribute', 'Connect', 'Convert'];
+const GOAL_COUNT = 4;
+const STEPS = ['Research', 'Create', 'Distribute', 'Engage', 'Convert', 'Measure'];
 const TIERS = [
     { name: 'Reach', y: 1.18, agents: [1, 2], spread: 0.8, size: 0.72 },
     { name: 'Nurture', y: 0.15, agents: [1, 2], spread: 1.0, size: 0.64 },
@@ -15,15 +16,14 @@ const TIERS = [
 // Width of the funnel at height y
 const funnelR = (y) => 0.3 + 2.25 * Math.pow(Math.min(1, Math.max(0, (y + 1.6) / 3.2)), 1.35);
 const N = 20;
-// The three goals. fill = bricks of progress, out of CAP for a full target.
-const GOALS = [
-    { name: 'Impressions', fill: 7 },
-    { name: 'Visitors', fill: 7 },
-    { name: 'Conversions', fill: 6 },
-];
-const CAP = 9;
-const COL_X = (c) => (c - 1) * 1.4;
-const BRICK_H = 0.36, BASE_Y = -1.55;
+// Growth chart: bricks per week. Sums to N.
+const WEEKS = [1, 1, 2, 2, 3, 3, 4, 4];
+const BAR_X = (w) => (w - (WEEKS.length - 1) / 2) * 0.8;
+const BRICK = 0.34, PITCH = 0.38, CHART_Y = -1.25, GOAL_BRICKS = 5;
+// Workflow: steps on a gentle wave, ending at the goal
+const STEP_X = (k) => -3.3 + k * 1.2;
+const STEP_Y = (k) => 0.42 * Math.sin(k * 1.15 + 0.4);
+const GOAL_END = new THREE.Vector3(3.95, 0.05, 0);
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -36,7 +36,7 @@ function noteTexture() {
     const g = c.getContext('2d');
     g.fillStyle = '#ffffff';
     g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = 'rgba(30,42,50,0.34)';
+    g.strokeStyle = 'rgba(30,42,50,0.3)';
     g.lineWidth = 9;
     g.lineCap = 'round';
     [[52, 196], [92, 168], [132, 188]].forEach(([y, w]) => {
@@ -45,6 +45,23 @@ function noteTexture() {
         g.bezierCurveTo(40 + w * 0.3, y - 6, 40 + w * 0.6, y + 6, 40 + w, y - 2);
         g.stroke();
     });
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+}
+
+function numberTexture(n) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#1e2a32';
+    g.font = '700 120px "Schibsted Grotesk", system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(n), 128, 136);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
@@ -61,6 +78,22 @@ function softShadow() {
     g.fillStyle = r;
     g.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(c);
+}
+
+// A tube that can be drawn progressively with setDrawRange
+function drawableTube(curve, radius, color, segments = 120) {
+    const geo = new THREE.TubeGeometry(curve, segments, radius, 10, false);
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.45, transparent: true });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData.total = geo.index.count;
+    mesh.userData.per = geo.index.count / segments;
+    mesh.userData.segments = segments;
+    mesh.userData.draw = (f) => {
+        const segs = Math.round(clamp(f) * segments);
+        geo.setDrawRange(0, Math.floor(segs * mesh.userData.per));
+        mesh.visible = segs > 0;
+    };
+    return mesh;
 }
 
 function start() {
@@ -88,7 +121,7 @@ function start() {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -101,6 +134,11 @@ function start() {
     fill.position.set(-6, 2, 4);
     scene.add(fill);
 
+    const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    const q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+    const fadeable = (mat, base = 1) => { mat.transparent = true; mat.userData.base = base; return mat; };
+    const setFade = (list, f) => list.forEach((m) => { m.opacity = m.userData.base * f; });
+
     // Ground shadow that follows each formation
     const shadow = new THREE.Mesh(
         new THREE.PlaneGeometry(1, 1),
@@ -109,44 +147,131 @@ function start() {
     shadow.rotation.x = -Math.PI / 2;
     scene.add(shadow);
 
-    // Stage 1: the board
-    const board = new THREE.Group();
-    const boardBody = new THREE.Mesh(
-        new RoundedBoxGeometry(4.3, 5.05, 0.08, 4, 0.04),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true })
-    );
-    board.add(boardBody);
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xd8dde0, transparent: true });
-    for (let k = 1; k < 4; k++) {
-        const l = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 4.55), lineMat);
-        l.position.set(-2.15 + k * 1.075, -0.18, 0.045);
-        board.add(l);
-    }
-    const head = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.014), new THREE.MeshBasicMaterial({ color: 0x1e2a32, transparent: true }));
-    head.position.set(0, 2.06, 0.045);
-    board.add(head);
-    board.position.set(0, 0.25, -0.1);
-    scene.add(board);
-    const boardMats = [boardBody.material, lineMat, head.material];
-
-    // Stage 0 and 3: the goals, as glass columns with a target line on top
-    const goalGroup = new THREE.Group();
-    scene.add(goalGroup);
+    // Stage 0: four growth goals, as targets
+    const goals = new THREE.Group();
+    scene.add(goals);
     const goalMats = [];
-    const colH = CAP * BRICK_H + 0.12;
-    GOALS.forEach((g, c) => {
-        const glassM = new THREE.MeshPhysicalMaterial({ color: 0xdde4e8, roughness: 0.2, clearcoat: 1, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.BackSide });
-        const glass = new THREE.Mesh(new RoundedBoxGeometry(1.02, colH, 1.02, 4, 0.05), glassM);
-        glass.position.set(COL_X(c), BASE_Y - BRICK_H / 2 + colH / 2 - 0.04, 0);
-        const capM = new THREE.MeshStandardMaterial({ color: 0x1e2a32, roughness: 0.5, transparent: true });
-        const cap = new THREE.Mesh(new RoundedBoxGeometry(1.16, 0.05, 1.16, 2, 0.02), capM);
-        cap.position.set(COL_X(c), BASE_Y - BRICK_H / 2 + colH + 0.02, 0);
-        const footM = new THREE.MeshStandardMaterial({ color: 0x1e2a32, roughness: 0.6, transparent: true });
-        const foot = new THREE.Mesh(new RoundedBoxGeometry(1.16, 0.04, 1.16, 2, 0.015), footM);
-        foot.position.set(COL_X(c), BASE_Y - BRICK_H / 2 - 0.04, 0);
-        goalGroup.add(glass, cap, foot);
-        goalMats.push({ m: glassM, op: 0.55 }, { m: capM, op: 1 }, { m: footM, op: 0.35 });
+    const discGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.08, 96);
+    const ringGeos = [0.42, 0.29, 0.16].map((r) => new THREE.TorusGeometry(r, 0.014, 10, 120));
+    const dotGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.1, 48);
+    const standGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.9, 12);
+    const footGeo = new THREE.CylinderGeometry(0.2, 0.22, 0.04, 48);
+    const goalTargets = [];
+    for (let k = 0; k < GOAL_COUNT; k++) {
+        const g = new THREE.Group();
+        const face = fadeable(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, clearcoat: 0.6 }));
+        const inkM = fadeable(new THREE.MeshStandardMaterial({ color: 0x1e2a32, roughness: 0.5 }));
+        const dotM = fadeable(new THREE.MeshStandardMaterial({ color: 0xffe45c, emissive: 0xffe45c, emissiveIntensity: 0.25, roughness: 0.5 }));
+        const disc = new THREE.Mesh(discGeo, face);
+        disc.rotation.x = Math.PI / 2;
+        g.add(disc);
+        ringGeos.forEach((geo) => { const ring = new THREE.Mesh(geo, inkM); ring.position.z = 0.045; g.add(ring); });
+        const dot = new THREE.Mesh(dotGeo, dotM);
+        dot.rotation.x = Math.PI / 2;
+        dot.position.z = 0.03;
+        g.add(dot);
+        const stand = new THREE.Mesh(standGeo, inkM);
+        stand.position.y = -0.97;
+        const foot = new THREE.Mesh(footGeo, inkM);
+        foot.position.y = -1.42;
+        g.add(stand, foot);
+        g.position.set((k - (GOAL_COUNT - 1) / 2) * 1.55, 0.35, 0);
+        g.userData = { home: g.position.clone() };
+        goals.add(g);
+        goalTargets.push(g);
+        goalMats.push(face, inkM, dotM);
+    }
+
+    // Stage 1: the workflow. Numbered steps joined by a drawn path, ending at the goal.
+    const flow = new THREE.Group();
+    scene.add(flow);
+    const flowMats = [];
+    const stepNodes = STEPS.map((name, k) => {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(
+            new RoundedBoxGeometry(0.74, 0.74, 0.2, 5, 0.09),
+            [
+                fadeable(new THREE.MeshPhysicalMaterial({ color: 0x1e2a32, roughness: 0.4, clearcoat: 0.8 })),
+                fadeable(new THREE.MeshPhysicalMaterial({ color: 0x1e2a32, roughness: 0.4, clearcoat: 0.8 })),
+                fadeable(new THREE.MeshPhysicalMaterial({ color: 0x1e2a32, roughness: 0.4, clearcoat: 0.8 })),
+                fadeable(new THREE.MeshPhysicalMaterial({ color: 0x1e2a32, roughness: 0.4, clearcoat: 0.8 })),
+                fadeable(new THREE.MeshPhysicalMaterial({ color: 0x1e2a32, roughness: 0.4, clearcoat: 0.8 })),
+                fadeable(new THREE.MeshPhysicalMaterial({ color: 0x1e2a32, roughness: 0.4, clearcoat: 0.8 })),
+            ]
+        );
+        body.material.forEach((m) => flowMats.push(m));
+        const faceM = fadeable(new THREE.MeshStandardMaterial({ map: numberTexture(k + 1), roughness: 0.6 }));
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56), faceM);
+        face.position.z = 0.102;
+        flowMats.push(faceM);
+        g.add(body, face);
+        g.position.set(STEP_X(k), STEP_Y(k), 0);
+        g.userData = { home: g.position.clone(), glow: 0 };
+        flow.add(g);
+        return g;
     });
+    // the goal at the end of the workflow
+    const endGoal = new THREE.Group();
+    {
+        const face = fadeable(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, clearcoat: 0.6 }));
+        const inkM = fadeable(new THREE.MeshStandardMaterial({ color: 0x1e2a32, roughness: 0.5 }));
+        const dotM = fadeable(new THREE.MeshStandardMaterial({ color: 0xffe45c, emissive: 0xffe45c, emissiveIntensity: 0.3, roughness: 0.5 }));
+        const disc = new THREE.Mesh(discGeo, face);
+        disc.rotation.x = Math.PI / 2;
+        endGoal.add(disc);
+        ringGeos.forEach((geo) => { const ring = new THREE.Mesh(geo, inkM); ring.position.z = 0.045; endGoal.add(ring); });
+        const dot = new THREE.Mesh(dotGeo, dotM);
+        dot.rotation.x = Math.PI / 2;
+        dot.position.z = 0.03;
+        endGoal.add(dot);
+        endGoal.position.copy(GOAL_END);
+        endGoal.scale.setScalar(0.82);
+        flow.add(endGoal);
+        flowMats.push(face, inkM, dotM);
+    }
+    const flowPoints = STEPS.map((_, k) => v3(STEP_X(k), STEP_Y(k), 0)).concat([GOAL_END.clone()]);
+    const flowCurve = new THREE.CatmullRomCurve3(flowPoints, false, 'centripetal', 0.5);
+    const flowLine = drawableTube(flowCurve, 0.016, 0x1e2a32, 240);
+    flowLine.material.userData.base = 0.55;
+    flowMats.push(flowLine.material);
+    flow.add(flowLine);
+    // the path the work travels, slightly in front of the steps
+    const workCurve = new THREE.CatmullRomCurve3(flowPoints.map((p) => p.clone().add(v3(0, 0, 0.02))), false, 'centripetal', 0.5);
+
+    // Stage 3: growth over time. Bars by week, a trend line, and the goal line.
+    const chart = new THREE.Group();
+    scene.add(chart);
+    const chartMats = [];
+    const chartW = BAR_X(WEEKS.length - 1) - BAR_X(0) + 1.0;
+    const plateM = fadeable(new THREE.MeshStandardMaterial({ color: 0xeef1f3, roughness: 0.8 }));
+    const plate = new THREE.Mesh(new RoundedBoxGeometry(chartW + 0.3, 0.06, 1.1, 3, 0.025), plateM);
+    plate.position.set(0, CHART_Y - BRICK / 2 - 0.05, 0);
+    chart.add(plate);
+    chartMats.push(plateM);
+    // goal line: a row of short dashes at the goal height
+    const goalY = CHART_Y - BRICK / 2 + GOAL_BRICKS * PITCH + 0.02;
+    const dashM = fadeable(new THREE.MeshStandardMaterial({ color: 0x1e2a32, roughness: 0.5 }), 0.8);
+    chartMats.push(dashM);
+    const dashGeo = new THREE.BoxGeometry(0.12, 0.018, 0.018);
+    for (let x = -chartW / 2; x <= chartW / 2 + 0.001; x += 0.2) {
+        const d = new THREE.Mesh(dashGeo, dashM);
+        d.position.set(x, goalY, 0.36);
+        chart.add(d);
+    }
+    // trend line through the bar tops
+    const trendPts = WEEKS.map((h, w) => v3(BAR_X(w), CHART_Y - BRICK / 2 + h * PITCH + 0.16, 0.36));
+    trendPts.push(v3(BAR_X(WEEKS.length - 1) + 0.55, trendPts[trendPts.length - 1].y + 0.32, 0.36));
+    const trendCurve = new THREE.CatmullRomCurve3(trendPts, false, 'centripetal', 0.5);
+    const trend = drawableTube(trendCurve, 0.03, 0xffe45c, 200);
+    trend.material.emissive = new THREE.Color(0xffe45c);
+    trend.material.emissiveIntensity = 0.35;
+    trend.material.userData.base = 1;
+    chartMats.push(trend.material);
+    chart.add(trend);
+    const tipM = fadeable(new THREE.MeshStandardMaterial({ color: 0xffe45c, emissive: 0xffe45c, emissiveIntensity: 0.5, roughness: 0.4 }));
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.075, 32, 16), tipM);
+    chart.add(tip);
+    chartMats.push(tipM);
 
     // Stage 2: the funnel, three tiers, two agents on each
     const funnel = new THREE.Group();
@@ -235,56 +360,49 @@ function start() {
     scene.add(notes);
 
     const r = rng(7);
-    const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-    const q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
-
-    // Bars: which brick each note becomes
+    // which brick of the chart each note becomes, earliest weeks first
     const slots = [];
-    GOALS.forEach((g, c) => { for (let k = 0; k < g.fill; k++) slots.push({ c, k }); });
-
+    WEEKS.forEach((h, w) => { for (let k = 0; k < h; k++) slots.push({ w, k }); });
     const data = [];
     for (let i = 0; i < N; i++) {
-        const col = i % 4, row = Math.floor(i / 4);
         const s = slots[i];
         data.push({
-            // 0: waiting off stage, they fly in when the processes are built
             p0: v3((r() < 0.5 ? -1 : 1) * lerp(5.5, 8, r()), lerp(-2, 2.6, r()), lerp(-3, 1, r())),
             q0: q(lerp(-0.7, 0.7, r()), lerp(-0.9, 0.9, r()), lerp(-0.6, 0.6, r())),
-            // 1: organized
-            p1: v3((col - 1.5) * 1.075, 1.5 - row * 0.86, 0.06),
-            q1: q(0, 0, lerp(-0.05, 0.05, r())),
-            // 3: impact
-            p3: v3(COL_X(s.c), BASE_Y + s.k * BRICK_H, 0),
-            q3: q(0, 0, 0),
+            p3: v3(BAR_X(s.w), CHART_Y + s.k * PITCH, 0),
             u: i / N,
             phase: r() * Math.PI * 2,
         });
     }
     const S_NOTE = v3(0.7, 0.7, 0.025);
+    const S_FLOW = v3(0.27, 0.27, 0.018);
     const S_CARD = v3(0.34, 0.21, 0.05);
     const S_FEED = v3(0.34, 0.34, 0.02);
-    const S_BRICK = v3(0.86, BRICK_H - 0.035, 0.86);
+    const S_BRICK = v3(0.58, BRICK, 0.58);
 
     // Camera framing per stage: center, half width, half height, height of the eye above center
     const cams = [
-        { c: v3(0, 0.05, 0), hw: 2.45, hh: 2.05, lift: 1.0 },
-        { c: v3(0, 0.3, 0), hw: 2.3, hh: 2.85, lift: 0.2 },
+        { c: v3(0, 0.0, 0), hw: 3.05, hh: 1.65, lift: 0.5 },
+        { c: v3(0.3, 0.05, 0), hw: 4.55, hh: 1.35, lift: 0.8 },
         { c: v3(0, -0.05, 0), hw: 3.4, hwNarrow: 2.8, hh: 2.45, lift: 2.4 },
-        { c: v3(0, 0.05, 0), hw: 2.45, hh: 2.05, lift: 1.0 },
+        { c: v3(0.15, -0.15, 0), hw: 3.75, hh: 1.8, lift: 1.2 },
     ];
     function camDist(k) {
         const cam = cams[k];
-        const half = THREE.MathUtils.degToRad(camera.fov / 2);
-        const tv = Math.tan(half);
+        const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         const hw = camera.aspect < 0.9 && cam.hwNarrow ? cam.hwNarrow : cam.hw;
         return Math.max(cam.hh / tv, hw / (tv * camera.aspect)) * 1.12 + 1.2;
     }
 
     // HTML labels
     const mk = (text, cls) => { const el = document.createElement('span'); el.className = 'story-label ' + cls; el.textContent = text; labelLayer.appendChild(el); return el; };
-    const laneLabels = LANES.map((t) => mk(t, 'lane'));
+    const goalLabels = goalTargets.map((_, k) => mk('Growth goal ' + (k + 1), 'goal'));
+    const stepLabels = STEPS.map((s) => mk(s, 'step'));
+    const endLabel = mk('Goal', 'step end');
     const tierLabels = TIERS.map((tier) => mk(tier.name, 'tier'));
-    const goalLabels = GOALS.map((g) => mk(g.name, 'goal'));
+    const weekLabels = WEEKS.map((_, w) => mk('W' + (w + 1), 'week'));
+    const goalLineLabel = mk('Goal', 'goalline');
+    const chartTitle = mk('Growth over time', 'chart-title');
 
     const m4 = new THREE.Matrix4();
     const P = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
@@ -302,15 +420,20 @@ function start() {
         const d = data[i];
         if (stage === 0) {
             pos.copy(d.p0);
-            pos.x += Math.sin(t * 0.35 + d.phase) * 0.18;
-            pos.y += Math.cos(t * 0.3 + d.phase * 1.3) * 0.16;
-            quat.copy(d.q0).multiply(QT.setFromEuler(ET.set(Math.sin(t * 0.4 + d.phase) * 0.12, Math.cos(t * 0.33 + d.phase) * 0.15, 0)));
+            quat.copy(d.q0);
             scl.copy(S_NOTE).multiplyScalar(0.001);
             col.copy(YELLOW);
         } else if (stage === 1) {
-            pos.copy(d.p1);
-            quat.copy(d.q1);
-            scl.copy(S_NOTE).multiplyScalar(0.92);
+            const u = (d.u + t * 0.03) % 1;
+            workCurve.getPointAt(u, pos);
+            pos.y += 0.05 * Math.sin(t * 2 + d.phase);
+            quat.setFromEuler(ET.set(0.15 * Math.sin(t * 1.3 + d.phase), 0.3 * Math.sin(t + d.phase), 0.12 * Math.sin(t * 0.9 + d.phase)));
+            const edge = Math.min(u / 0.05, (1 - u) / 0.06, 1);
+            // work disappears into each step and comes out the other side
+            let near = 9;
+            for (let k = 0; k < STEPS.length; k++) near = Math.min(near, Math.abs(pos.x - STEP_X(k)));
+            near = Math.min(near, Math.abs(pos.x - GOAL_END.x) + 0.1);
+            scl.copy(S_FLOW).multiplyScalar(ease(clamp(edge)) * ease(clamp((near - 0.3) / 0.22)));
             col.copy(YELLOW);
         } else if (stage === 2) {
             const u = (d.u + t * 0.05) % 1;
@@ -326,7 +449,7 @@ function start() {
             col.copy(YELLOW).lerp(INK, f);
         } else {
             pos.copy(d.p3);
-            quat.copy(d.q3);
+            quat.identity();
             scl.copy(S_BRICK);
             col.copy(INK);
         }
@@ -338,7 +461,6 @@ function start() {
         height = Math.max(1, rect.height);
         renderer.setSize(width, height, false);
         camera.aspect = width / height;
-        camera.fov = 30;
         camera.updateProjectionMatrix();
     }
 
@@ -354,6 +476,13 @@ function start() {
     let target = 0, stageNow = 0;
     if (typeof window.__storyStage === 'number') stageNow = target = window.__storyStage;
 
+    const project = (v) => { tmp.copy(v).project(camera); return [(tmp.x * 0.5 + 0.5) * width, (-tmp.y * 0.5 + 0.5) * height]; };
+    const place = (el, v, anchor, op) => {
+        const [x, y] = project(v);
+        el.style.transform = `translate(${x}px, ${y}px) ${anchor}`;
+        el.style.opacity = op;
+    };
+
     function frame(ms) {
         const t = ms / 1000;
         target = typeof window.__storyStage === 'number' ? window.__storyStage : scrollStage();
@@ -362,6 +491,7 @@ function start() {
         const p = stageNow;
         const a = Math.min(2, Math.floor(p));
         const e = p - a;
+        const narrow = width < 600;
 
         const ce = ease(e);
         pointer.x += (pointer.tx - pointer.x) * 0.04;
@@ -380,7 +510,7 @@ function start() {
             stageState(i, a, t, A, QA, SA, CA);
             stageState(i, a + 1, t, B, QB, SB, CB);
             P.copy(A).lerp(B, ei);
-            P.z += Math.sin(Math.PI * ei) * 1.1;
+            P.z += Math.sin(Math.PI * ei) * 0.9;
             Q.copy(QA).slerp(QB, ei);
             S.copy(SA).lerp(SB, ei);
             C.copy(CA).lerp(CB, Math.min(1, ei * 1.7));
@@ -391,12 +521,49 @@ function start() {
         notes.instanceMatrix.needsUpdate = true;
         notes.instanceColor.needsUpdate = true;
 
-        // board in stage 1
-        const boardOn = clamp(1 - Math.abs(p - 1) * 1.6);
-        board.visible = boardOn > 0.01;
-        board.scale.setScalar(0.92 + 0.08 * ease(boardOn));
-        board.position.z = -0.1 - (1 - boardOn) * 1.5;
-        boardMats.forEach((m) => { m.opacity = boardOn; });
+        // goals: set first, then they travel to the end of the workflow
+        const toEnd = ease(clamp(p * 1.25));
+        const goalsOn = clamp(1 - p * 1.25);
+        goals.visible = goalsOn > 0.01;
+        setFade(goalMats, goalsOn);
+        goalTargets.forEach((g, k) => {
+            const u = g.userData;
+            g.position.lerpVectors(u.home, GOAL_END, toEnd);
+            g.position.y += Math.sin(t * 0.9 + k * 1.3) * 0.04 * (1 - toEnd);
+            g.rotation.y = Math.sin(t * 0.5 + k) * 0.18 * (1 - toEnd);
+            g.scale.setScalar(lerp(1, 0.6, toEnd));
+            goalLabels[k].textContent = narrow ? 'Goal ' + (k + 1) : 'Growth goal ' + (k + 1);
+            place(goalLabels[k], tmp.set(g.position.x, g.position.y - 1.55, 0.2), 'translate(-50%, 0)', clamp(goalsOn * 2 - 1));
+        });
+
+        // workflow: builds step by step, then work moves through it
+        const build = p <= 1 ? clamp(p) : 1;
+        const flowOn = p <= 1 ? 1 : clamp(1 - (p - 1) * 1.6);
+        flow.visible = build > 0.01 && flowOn > 0.01;
+        setFade(flowMats, flowOn);
+        const steps7 = build * 7.2;
+        stepNodes.forEach((g, k) => {
+            const on = ease(clamp(steps7 - k));
+            const u = g.userData;
+            // a step lights up as work passes
+            let glow = 0;
+            if (a === 1 || (a === 0 && e > 0.6)) {
+                for (let i = 0; i < N; i++) {
+                    workCurve.getPointAt((data[i].u + t * 0.03) % 1, tmp);
+                    glow = Math.max(glow, 1 - Math.abs(tmp.x - u.home.x) / 0.35);
+                }
+            }
+            u.glow = Math.max(clamp(glow), u.glow * 0.9);
+            g.position.copy(u.home);
+            g.position.y += (1 - on) * -0.5 + Math.sin(t * 0.8 + k) * 0.03 + u.glow * 0.05;
+            g.scale.setScalar(0.001 + on * (1 + u.glow * 0.05));
+            place(stepLabels[k], tmp.set(u.home.x, u.home.y - 0.6, 0), 'translate(-50%, 0)', narrow ? 0 : clamp(on * flowOn * 2 - 1));
+        });
+        const endOn = ease(clamp(steps7 - 6));
+        endGoal.scale.setScalar(0.001 + 0.82 * endOn);
+        endGoal.rotation.y = Math.sin(t * 0.6) * 0.2;
+        place(endLabel, tmp.set(GOAL_END.x, GOAL_END.y + 0.58, 0), 'translate(-50%, -100%)', clamp(endOn * flowOn * 2 - 1));
+        flowLine.userData.draw(clamp((steps7 - 0.6) / 6));
 
         // the funnel in stage 2
         const agentsOn = clamp(1 - Math.abs(p - 2) * 1.5);
@@ -432,38 +599,33 @@ function start() {
             u.armR.rotation.z = 0.18 + u.glow * 0.5;
         });
 
-        // the goals: shown first, then again as they fill
-        const goalsOn = Math.max(clamp(1 - p * 1.6), clamp((p - 2.2) * 1.4));
-        goalGroup.visible = goalsOn > 0.01;
-        goalMats.forEach((g) => { g.m.opacity = g.op * goalsOn; });
-        goalGroup.position.y = (1 - ease(goalsOn)) * -0.4;
-
-        // shadow under whatever is formed
-        const formed = Math.max(boardOn, agentsOn * 0.6, goalsOn);
-        shadow.material.opacity = formed * 0.9;
-        const atGoals = p < 0.5 || p > 2.5;
-        shadow.position.set(0, atGoals ? -1.8 : -2.25, 0);
-        shadow.scale.set(atGoals ? 7 : 5.5, atGoals ? 2.6 : 2.2, 1);
-
-        // labels
-        const project = (v) => { tmp.copy(v).project(camera); return [(tmp.x * 0.5 + 0.5) * width, (-tmp.y * 0.5 + 0.5) * height]; };
-        laneLabels.forEach((el, k) => {
-            const [x, y] = project(tmp.set((k - 1.5) * 1.075, 2.3, 0.06).applyMatrix4(board.matrixWorld));
-            el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-            el.style.opacity = width > 560 ? clamp(boardOn * 2 - 1) : 0;
-        });
-        goalLabels.forEach((el, k) => {
-            const [x, y] = project(tmp.set(COL_X(k), BASE_Y - BRICK_H / 2 - 0.1 + goalGroup.position.y, 0.6));
-            el.style.transform = `translate(${x}px, ${y}px) translate(-50%, 0)`;
-            el.style.opacity = clamp(goalsOn * 2 - 1);
-        });
-        const narrow = width < 600;
+        const narrowT = narrow;
         tierLabels.forEach((el, k) => {
             const ty = TIERS[k].y + funnel.position.y;
-            const [x, y] = project(tmp.set(-funnelR(TIERS[k].y) - (narrow ? 0.15 : 0.95), ty, 0));
-            el.style.transform = `translate(${x}px, ${y}px) translate(-100%, -50%)`;
-            el.style.opacity = clamp(agentsOn * 2 - 1);
+            place(el, tmp.set(-funnelR(TIERS[k].y) - (narrowT ? 0.15 : 0.95), ty, 0), 'translate(-100%, -50%)', clamp(agentsOn * 2 - 1));
         });
+
+        // growth chart: bars arrive week by week, then the trend line draws to the goal
+        const chartOn = clamp((p - 2.15) * 1.4);
+        chart.visible = chartOn > 0.01;
+        setFade(chartMats, chartOn);
+        chart.position.y = (1 - ease(chartOn)) * -0.3;
+        const drawn = ease(clamp((p - 2.6) / 0.4));
+        trend.userData.draw(drawn);
+        trendCurve.getPointAt(Math.max(0.001, drawn), tip.position);
+        tip.visible = drawn > 0.02;
+        const pulse = 1 + 0.15 * Math.sin(t * 3);
+        tip.scale.setScalar(pulse);
+        weekLabels.forEach((el, w) => place(el, tmp.set(BAR_X(w), CHART_Y - BRICK / 2 - 0.12 + chart.position.y, 0.55), 'translate(-50%, 0)', narrow && w % 2 ? 0 : chartOn));
+        place(goalLineLabel, tmp.set(chartW / 2 + 0.08, goalY + chart.position.y, 0.36), 'translate(0, -50%)', chartOn);
+        place(chartTitle, tmp.set(-chartW / 2, goalY + 0.55 + chart.position.y, 0.36), 'translate(0, -100%)', chartOn);
+
+        // shadow under whatever is formed
+        const formed = Math.max(goalsOn * 0.8, agentsOn * 0.6, chartOn);
+        shadow.material.opacity = formed * 0.9;
+        if (p < 0.6) { shadow.position.set(0, -1.12, 0); shadow.scale.set(7.5, 1.6, 1); }
+        else if (p < 2.5) { shadow.position.set(0, -2.25, 0); shadow.scale.set(5.5, 2.2, 1); }
+        else { shadow.position.set(0, CHART_Y - BRICK / 2 - 0.1, 0); shadow.scale.set(8.5, 2.4, 1); }
 
         // copy
         const active = Math.round(p);
@@ -498,4 +660,5 @@ function start() {
     requestAnimationFrame(() => wrap.classList.add('ready'));
 }
 
-start();
+// Fonts first, so the step numbers draw in the site's typeface
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
