@@ -4,24 +4,35 @@
     var forms = document.querySelectorAll('form[data-newsletter]');
     if (!forms.length) return;
 
-    // Same first-touch record the contact form keeps
+    // Same session attribution record the contact form keeps
     function firstTouch() {
+        if (window.mbAttribution && typeof window.mbAttribution.resolve === 'function') {
+            return window.mbAttribution.resolve();
+        }
         var touch = null;
         try { touch = JSON.parse(sessionStorage.getItem('mb_first_touch')); } catch (e) {}
+        var q = new URLSearchParams(location.search);
+        var urlSource = q.get('utm_source');
+        var urlMedium = q.get('utm_medium');
+        var urlCampaign = q.get('utm_campaign');
+        var hasUrlUtm = !!(urlSource || urlMedium || urlCampaign);
+        var ref = document.referrer || '';
+        var refHost = '';
+        try { refHost = ref ? new URL(ref).hostname.replace(/^www\./, '') : ''; } catch (e) {}
         if (!touch) {
-            var q = new URLSearchParams(location.search);
-            var ref = document.referrer || '';
-            var refHost = '';
-            try { refHost = ref ? new URL(ref).hostname.replace(/^www\./, '') : ''; } catch (e) {}
             touch = {
-                source: q.get('utm_source') || refHost || 'direct',
-                medium: q.get('utm_medium') || (refHost ? 'referral' : 'none'),
-                campaign: q.get('utm_campaign') || '',
+                source: urlSource || refHost || 'direct',
+                medium: urlMedium || (refHost ? 'referral' : 'none'),
+                campaign: urlCampaign || '',
                 referrer: ref,
                 landing: location.pathname
             };
-            try { sessionStorage.setItem('mb_first_touch', JSON.stringify(touch)); } catch (e) {}
+        } else if (hasUrlUtm) {
+            if (urlSource) touch.source = urlSource;
+            if (urlMedium) touch.medium = urlMedium;
+            if (urlCampaign) touch.campaign = urlCampaign;
         }
+        try { sessionStorage.setItem('mb_first_touch', JSON.stringify(touch)); } catch (e) {}
         return touch;
     }
     var touch = firstTouch();

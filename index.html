@@ -31,6 +31,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Caveat:wght@600&family=Permanent+Marker&display=swap">
     <link rel="stylesheet" href="/site.css">
+    <script src="/assets/attribution.js"></script>
     <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
     <script type="module" src="/assets/story.js"></script>
 </head>
@@ -95,6 +96,7 @@
                     <p>Every conversion counts, week over week, until it clears the goal. Impressions, visitors and conversions, tracked against target every week.</p>
                     <div class="actions">
                         <a href="#track-record" class="btn btn-primary">See what I've built</a>
+                        <a href="#contact" class="btn btn-quiet">Say hello</a>
                     </div>
                 </div>
             </div>
@@ -282,31 +284,60 @@
     <script>
         // Lead form: remember where the visitor came from, send the lead, tell Google Analytics
         (function () {
-            var KEY = 'mb_first_touch';
-            var touch = null;
-            try { touch = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
-            if (!touch) {
+            function currentTouch() {
+                if (window.mbAttribution && typeof window.mbAttribution.resolve === 'function') {
+                    return window.mbAttribution.resolve();
+                }
+                var KEY = 'mb_first_touch';
+                var stored = null;
+                try { stored = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
                 var q = new URLSearchParams(window.location.search);
+                var urlSource = q.get('utm_source');
+                var urlMedium = q.get('utm_medium');
+                var urlCampaign = q.get('utm_campaign');
+                var hasUrlUtm = !!(urlSource || urlMedium || urlCampaign);
                 var ref = document.referrer || '';
                 var refHost = '';
                 try { refHost = ref ? new URL(ref).hostname.replace(/^www\./, '') : ''; } catch (e) {}
-                touch = {
-                    source: q.get('utm_source') || refHost || 'direct',
-                    medium: q.get('utm_medium') || (refHost ? 'referral' : 'none'),
-                    campaign: q.get('utm_campaign') || '',
-                    referrer: ref,
-                    landing: window.location.pathname
-                };
+                var touch;
+                if (!stored) {
+                    touch = {
+                        source: urlSource || refHost || 'direct',
+                        medium: urlMedium || (refHost ? 'referral' : 'none'),
+                        campaign: urlCampaign || '',
+                        referrer: ref,
+                        landing: window.location.pathname
+                    };
+                } else {
+                    touch = {
+                        source: stored.source || 'direct',
+                        medium: stored.medium || 'none',
+                        campaign: stored.campaign || '',
+                        referrer: stored.referrer || '',
+                        landing: stored.landing || window.location.pathname
+                    };
+                    if (hasUrlUtm) {
+                        if (urlSource) touch.source = urlSource;
+                        if (urlMedium) touch.medium = urlMedium;
+                        if (urlCampaign) touch.campaign = urlCampaign;
+                    }
+                }
                 try { sessionStorage.setItem(KEY, JSON.stringify(touch)); } catch (e) {}
+                return touch;
             }
 
+            function fillLeadFields(touch) {
+                document.getElementById('lead-source').value = touch.source;
+                document.getElementById('lead-medium').value = touch.medium;
+                document.getElementById('lead-campaign').value = touch.campaign;
+                document.getElementById('lead-referrer').value = touch.referrer;
+                document.getElementById('lead-landing').value = touch.landing;
+            }
+
+            var touch = currentTouch();
             var form = document.getElementById('lead-form');
             if (!form) return;
-            document.getElementById('lead-source').value = touch.source;
-            document.getElementById('lead-medium').value = touch.medium;
-            document.getElementById('lead-campaign').value = touch.campaign;
-            document.getElementById('lead-referrer').value = touch.referrer;
-            document.getElementById('lead-landing').value = touch.landing;
+            fillLeadFields(touch);
 
             var status = document.getElementById('lead-status');
             var button = document.getElementById('lead-submit');
@@ -323,6 +354,8 @@
                 }
                 button.disabled = true;
                 button.textContent = 'Sending...';
+                touch = currentTouch();
+                fillLeadFields(touch);
                 var data = {};
                 new FormData(form).forEach(function (v, k) { data[k] = v; });
 
