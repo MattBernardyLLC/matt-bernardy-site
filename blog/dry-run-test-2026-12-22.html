@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="/assets/measure.js"></script>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-9Z0M701VZ7"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-9Z0M701VZ7');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://www.mattbernardy.com/blog/dry-run-test-2026-12-22" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/favicon.png">
+    <title>DRY RUN: Test Blog Publishing Pipeline (2026-12-22) - Matt Bernardy</title>
+    <meta name="description" content="Sample dry-run post used to verify the blog publishing path. This page is a pipeline check and should not be treated as a live article.">
+    <meta property="og:title" content="DRY RUN: Test Blog Publishing Pipeline (2026-12-22)">
+    <meta property="og:description" content="Sample dry-run post used to verify the blog publishing path. This page is a pipeline check and should not be treated as a live article.">
+    <meta property="og:image" content="https://www.mattbernardy.com/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="627">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://www.mattbernardy.com/og-image.png">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://www.mattbernardy.com/blog/dry-run-test-2026-12-22">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "DRY RUN: Test Blog Publishing Pipeline (2026-12-22)", "description": "Sample dry-run post used to verify the blog publishing path. This page is a pipeline check and should not be treated as a live article.", "url": "https://www.mattbernardy.com/blog/dry-run-test-2026-12-22", "mainEntityOfPage": "https://www.mattbernardy.com/blog/dry-run-test-2026-12-22", "datePublished": "2026-12-22", "image": "https://www.mattbernardy.com/og-image.png", "author": {"@type": "Person", "@id": "https://www.mattbernardy.com/#matt", "name": "Matt Bernardy", "url": "https://www.mattbernardy.com/", "image": "https://www.mattbernardy.com/Website%20Headshot.jpg", "sameAs": ["https://linkedin.com/in/mattbernardy"], "knowsAbout": ["B2B marketing", "Go-to-market strategy", "AI in marketing"]}, "publisher": {"@id": "https://www.mattbernardy.com/#matt"}}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Caveat:wght@600&family=Permanent+Marker&display=swap">
+    <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">MB</a>
+            <ul>
+                <li><a href="/#story">How it works</a></li>
+                <li><a href="/#positioning">Who I am</a></li>
+                <li><a href="/#track-record">Track record</a></li>
+                <li><a href="/blog/">Blog</a></li>
+                <li><a href="/#contact" class="nav-cta">Say hello</a></li>
+            </ul>
+            <button class="hamburger" aria-label="Menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="mobile-menu">
+        <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/#story">How it works</a></li>
+            <li><a href="/#positioning">Who I am</a></li>
+            <li><a href="/#track-record">Track record</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/#contact" class="nav-cta">Say hello</a></li>
+        </ul>
+    </div>
+
+    <article>
+        <a href="/blog/" class="back-link">All resources</a>
+
+        <header class="article-header">
+            <div class="article-date">December 22, 2026 by <a href="/" style="color:inherit">Matt Bernardy</a></div>
+            <h1 class="article-title">DRY RUN: Test Blog Publishing Pipeline (2026-12-22)</h1>
+            <span class="article-category">AI Tinkering</span>
+        </header>
+
+        <div class="article-content">
+            <div class="callout">
+                <div class="callout-title">Dry run only</div>
+                <p>This is a sample post for a publishing pipeline check. It is not a live article. Do not merge this change to production.</p>
+            </div>
+
+            <p>This page exists to confirm that a new blog post can be added with the same HTML structure, metadata, SEO tags, and styling used by the other posts on this site.</p>
+
+            <h2>What this check covers</h2>
+
+            <p>A complete publish needs the post HTML, a matching card on the blog index, and a sitemap URL. SEO tags live in the post file itself. There is no separate build step that generates those files.</p>
+
+            <ul>
+                <li>The post uses the same nav, article layout, newsletter box, and author box as existing posts.</li>
+                <li>Canonical, Open Graph, Twitter, and BlogPosting structured data point at the clean URL.</li>
+                <li>The blog index lists this post first, with the same date, title, excerpt, and category pattern.</li>
+                <li>The sitemap includes the clean URL and a lastmod date that matches the post.</li>
+            </ul>
+
+            <h2>What this check does not change</h2>
+
+            <p>Draft markdown files in <code>drafts/</code> are source notes. They are not served as pages. Publishing still means writing the HTML by hand or with a local script, then opening a pull request for preview.</p>
+
+            <p>If you reached this page from the blog index, the listing link is working. Use the All resources link above to return to the index.</p>
+        </div>
+
+        <section class="newsletter-box" aria-label="Newsletter">
+
+            <h2>Get new notes by email</h2>
+
+            <p>What I'm building, what I'm learning, and what's working with AI in go-to-market. I'll write when there's something worth your time.</p>
+
+            <form class="news-form" data-newsletter novalidate>
+
+                <label for="news-post">Email</label>
+
+                <div class="news-row">
+
+                    <input type="email" id="news-post" name="email" placeholder="you@company.com" autocomplete="email" required>
+
+                    <button type="submit">Subscribe</button>
+
+                </div>
+
+                <input type="checkbox" name="botcheck" class="lead-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+                <p class="news-status" role="status" aria-live="polite"></p>
+
+            </form>
+
+        </section>
+
+        <div class="author-box">
+            <img src="/Website Headshot.jpg" alt="Matt Bernardy" class="author-image">
+            <div class="author-info">
+                <h4>Matt Bernardy</h4>
+                <p>Marketing executive and engine builder. I help startups scale from chaos to clarity.</p>
+            </div>
+        </div>
+    </article>
+    <footer>
+        <div class="container">
+            <span>&copy; 2026 Matt Bernardy. Building marketing engines that scale.</span>
+            <span><a href="https://linkedin.com/in/mattbernardy" target="_blank" rel="noopener">LinkedIn</a> &nbsp; <a href="mailto:hello@mattbernardy.com">Email</a> &nbsp; <a href="/#contact">Contact</a></span>
+        </div>
+    </footer>
+
+    <script>
+        // Mobile menu toggle
+        const hamburger = document.querySelector('.hamburger');
+        const mobileMenu = document.querySelector('.mobile-menu');
+
+        hamburger.addEventListener('click', () => {
+            hamburger.classList.toggle('active');
+            mobileMenu.classList.toggle('active');
+            document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+        });
+
+        mobileMenu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                hamburger.classList.remove('active');
+                mobileMenu.classList.remove('active');
+                document.body.style.overflow = '';
+            });
+        });
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script src="/assets/newsletter.js" defer></script>
+</body>
+</html>
